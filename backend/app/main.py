@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models import Project, Ticket, TicketStatus
-from app.numbering import next_ticket_number
+from app.numbering import move_to_project, next_ticket_number
 from app.schemas import (
     ProjectCreate,
     ProjectRead,
@@ -163,7 +163,13 @@ def update_ticket(
     if ticket is None:
         raise HTTPException(status_code=404, detail="Ticket introuvable")
     # exclude_unset : seuls les champs envoyés (null compris) sont appliqués
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True)
+    # Le projet est vérifié avant toute modification : s'il n'existe pas, la
+    # requête est refusée (422) sans rien changer au ticket
+    project_id = changes.pop("project_id", None)
+    if project_id is not None:
+        move_to_project(db, ticket, find_project(db, project_id))
+    for field, value in changes.items():
         setattr(ticket, field, value)
     db.commit()
     db.refresh(ticket)

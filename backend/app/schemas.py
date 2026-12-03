@@ -48,8 +48,10 @@ class TicketUpdate(BaseModel):
     priority: TicketPriority | None = None
     assignee: TicketAssignee = None
     status: TicketStatus | None = None
+    # Nouveau projet : le ticket y reçoit le numéro suivant (PERSO-3 -> MAISON-5)
+    project_id: int | None = None
 
-    @field_validator("title", "priority", "status", mode="before")
+    @field_validator("title", "priority", "status", "project_id", mode="before")
     @classmethod
     def reject_null(cls, value: object) -> object:
         # Pydantic ne valide pas les valeurs par défaut : ce validateur ne
