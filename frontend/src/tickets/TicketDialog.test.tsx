@@ -291,3 +291,106 @@ describe('Modification depuis la popup', () => {
     expect(screen.getByRole('dialog', { name: 'Modifier le ticket' })).toBeInTheDocument()
   })
 })
+
+describe('Déplacement vers un autre projet', () => {
+  const warning =
+    'La clé PERSO-2 va changer : le ticket recevra un nouveau numéro dans MAISON.'
+
+  /** Passe la popup en modification et choisit un projet, une fois la liste chargée. */
+  async function chooseProject(
+    user: ReturnType<typeof userEvent.setup>,
+    dialog: HTMLElement,
+    option: string,
+  ) {
+    if (within(dialog).queryByRole('button', { name: 'Modifier' })) {
+      await user.click(within(dialog).getByRole('button', { name: 'Modifier' }))
+    }
+    await within(dialog).findByRole('option', { name: option })
+    await user.selectOptions(within(dialog).getByLabelText(/Projet/), option)
+  }
+
+  it('le formulaire propose les projets, avec celui du ticket choisi', async () => {
+    const { user } = setup('/liste/tickets/2')
+    const dialog = await screen.findByRole('dialog', { name: 'Préparer la démo' })
+
+    await user.click(within(dialog).getByRole('button', { name: 'Modifier' }))
+
+    await within(dialog).findByRole('option', { name: 'Maison (MAISON)' })
+    expect(within(dialog).getByLabelText(/Projet/)).toHaveDisplayValue('Personnel (PERSO)')
+    expect(within(dialog).queryByText(warning)).not.toBeInTheDocument()
+  })
+
+  it('prévient que la clé va changer, et plus si on revient au projet du ticket', async () => {
+    const { user } = setup('/liste/tickets/2')
+    const dialog = await screen.findByRole('dialog', { name: 'Préparer la démo' })
+
+    await chooseProject(user, dialog, 'Maison (MAISON)')
+    expect(within(dialog).getByLabelText(/Projet/)).toHaveAccessibleDescription(warning)
+
+    await chooseProject(user, dialog, 'Personnel (PERSO)')
+    expect(within(dialog).queryByText(warning)).not.toBeInTheDocument()
+  })
+
+  it('déplace le ticket : nouvelle clé dans la popup et la liste, même adresse', async () => {
+    const { user, server } = setup()
+    const dialog = await openFromList(user, 'Préparer la démo')
+    const address = window.location.pathname
+
+    await chooseProject(user, dialog, 'Maison (MAISON)')
+    await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
+
+    const updated = await screen.findByRole('dialog', { name: 'Préparer la démo' })
+    expect(within(updated).getByText('MAISON-1')).toBeInTheDocument()
+    expect(within(updated).getByText('Maison')).toBeInTheDocument()
+    expect(server.bodiesSent('PATCH')).toEqual([{ project_id: 2 }])
+    // L'identifiant interne ne change pas : l'adresse de la popup reste la même
+    expect(window.location.pathname).toBe(address)
+
+    await user.click(within(updated).getByRole('button', { name: 'Fermer' }))
+    const table = screen.getByRole('table', { name: 'Tickets' })
+    const row = within(table).getByRole('link', { name: 'Préparer la démo' }).closest('tr')
+    expect(within(row as HTMLElement).getByText('MAISON-1')).toBeInTheDocument()
+  })
+
+  it('met à jour le board et le nombre de tickets par projet', async () => {
+    const { user } = setup('/tickets/2')
+    const dialog = await screen.findByRole('dialog', { name: 'Préparer la démo' })
+
+    await chooseProject(user, dialog, 'Maison (MAISON)')
+    await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
+    await within(dialog).findByText('MAISON-1')
+    await user.click(within(dialog).getByRole('button', { name: 'Fermer' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByText('MAISON-1')).toBeInTheDocument()
+    expect(screen.queryByText('PERSO-2')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Projets' }))
+    const table = await screen.findByRole('table', { name: 'Projets' })
+    const maisonRow = within(table).getByText('Maison', { selector: '.project-name' })
+    expect(
+      within(maisonRow.closest('tr') as HTMLElement).getByText('1', {
+        selector: '.project-count',
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it('signale un projet supprimé entre-temps, sans déplacer le ticket', async () => {
+    const { user, server } = setup('/liste/tickets/2')
+    const dialog = await screen.findByRole('dialog', { name: 'Préparer la démo' })
+    await chooseProject(user, dialog, 'Maison (MAISON)')
+
+    // MAISON est supprimé ailleurs (un autre onglet) avant l'enregistrement
+    await fetch('/api/projects/2', { method: 'DELETE' })
+    await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Le projet choisi a été supprimé entre-temps.',
+    )
+    expect(
+      within(dialog).getByText("Ce projet n'existe plus. Choisis-en un autre."),
+    ).toBeInTheDocument()
+    expect(server.bodiesSent('PATCH')).toEqual([{ project_id: 2 }])
+    expect(within(dialog).getByText('PERSO-2')).toBeInTheDocument()
+  })
+})
