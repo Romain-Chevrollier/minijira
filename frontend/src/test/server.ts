@@ -9,7 +9,7 @@ import { jsonResponse } from './render'
  * Faux serveur pour les tests : remplace fetch et garde projets et tickets en mémoire.
  * Répond comme l'API, avec les mêmes refus, à GET/POST /api/projects,
  * PATCH/DELETE /api/projects/:id, GET/POST /api/tickets et GET/PATCH/DELETE
- * /api/tickets/:id.
+ * /api/tickets/:id (PATCH avec project_id : déplacement).
  */
 export function mockServer(initialTickets: Ticket[] = [], initialProjects: Project[] = PROJECTS) {
   let tickets = initialTickets.map((ticket) => ({ ...ticket }))
@@ -109,7 +109,21 @@ export function mockServer(initialTickets: Ticket[] = [], initialProjects: Proje
       return new Response(null, { status: 204 })
     }
     if (method === 'PATCH') {
-      Object.assign(ticket, JSON.parse(String(init?.body)) as TicketUpdate)
+      const { project_id, ...changes } = JSON.parse(String(init?.body)) as TicketUpdate
+      // Déplacement : vérifié avant toute modification, numéro suivant du projet
+      if (project_id !== undefined && project_id !== ticket.project.id) {
+        const project = projects.find((p) => p.id === project_id)
+        if (!project) {
+          return jsonResponse({ detail: `Le projet ${project_id} n'existe pas` }, 422)
+        }
+        const number = tickets.filter((t) => t.project.id === project.id).length + 1
+        Object.assign(ticket, {
+          number,
+          key: `${project.key}-${number}`,
+          project: { id: project.id, key: project.key, name: project.name },
+        })
+      }
+      Object.assign(ticket, changes)
     }
     return jsonResponse(ticket)
   })

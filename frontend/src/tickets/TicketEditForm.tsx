@@ -1,9 +1,11 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 
+import { fetchProjects } from '../api/projects'
 import { ApiError, updateTicket } from '../api/tickets'
 import type { Ticket, TicketUpdate } from '../api/tickets'
+import { ProjectField } from './ProjectField'
 import { TicketFormFields } from './TicketFormFields'
 import type { TicketField } from './TicketFormFields'
 import {
@@ -30,13 +32,31 @@ export function TicketEditForm({ ticket, onDone }: TicketEditFormProps) {
   const [errors, setErrors] = useState<TicketFormErrors>({})
   const queryClient = useQueryClient()
 
+  const projectsQuery = useQuery({ queryKey: ['projects'], queryFn: fetchProjects })
+  const projects = projectsQuery.data
+  const project = projects?.find((p) => p.id === values.projectId)
+  const isMoving = values.projectId !== initialTicket.project.id
+  // Autre projet choisi, puis supprimé entre-temps : il n'est plus dans la liste
+  const isProjectGone = isMoving && projects !== undefined && !project
+
   const mutation = useMutation({
     mutationFn: (changes: TicketUpdate) => updateTicket(ticket.id, changes),
-    onSuccess: async (updated) => {
+    onSuccess: async (updated, changes) => {
       // Le détail est mis à jour tout de suite, puis la liste est rechargée
       queryClient.setQueryData(['tickets', ticket.id], updated)
+      // Un déplacement change le nombre de tickets des deux projets
+      if (changes.project_id !== undefined) {
+        void queryClient.invalidateQueries({ queryKey: ['projects'] })
+      }
       await queryClient.invalidateQueries({ queryKey: ['tickets'] })
       onDone()
+    },
+    onError: async (error, changes) => {
+      // Refus pendant un déplacement : le projet a peut-être été supprimé. On recharge
+      // les projets avant d'afficher le message, pour savoir s'il existe encore.
+      if (error instanceof ApiError && error.status === 422 && changes.project_id) {
+        await queryClient.invalidateQueries({ queryKey: ['projects'] })
+      }
     },
   })
 
@@ -58,11 +78,16 @@ export function TicketEditForm({ ticket, onDone }: TicketEditFormProps) {
     setErrors((previous) => ({ ...previous, [field]: undefined }))
   }
 
+  function chooseProject(value: string) {
+    setValues((previous) => ({ ...previous, projectId: Number(value) }))
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const validationErrors = validateTicketForm(values)
     setErrors(validationErrors)
-    if (hasErrors(validationErrors)) {
+    // Projet disparu : le champ le signale déjà, il faut en choisir un autre
+    if (hasErrors(validationErrors) || isProjectGone) {
       return
     }
     const changes = toTicketUpdate(initialTicket, values)
@@ -74,12 +99,14 @@ export function TicketEditForm({ ticket, onDone }: TicketEditFormProps) {
     mutation.mutate(changes)
   }
 
-  const apiErrorMessage =
-    mutation.error instanceof ApiError && mutation.error.status === 422
-      ? 'Le serveur a refusé ces valeurs. Vérifie les champs et réessaie.'
-      : mutation.error instanceof ApiError && mutation.error.status === 404
-        ? "Ce ticket n'existe plus."
-        : 'Le serveur ne répond pas. Réessaie dans un instant.'
+  let apiErrorMessage = 'Le serveur ne répond pas. Réessaie dans un instant.'
+  if (mutation.error instanceof ApiError && mutation.error.status === 422) {
+    apiErrorMessage = isProjectGone
+      ? 'Le projet choisi a été supprimé entre-temps. Choisis un autre projet puis réessaie.'
+      : 'Le serveur a refusé ces valeurs. Vérifie les champs et réessaie.'
+  } else if (mutation.error instanceof ApiError && mutation.error.status === 404) {
+    apiErrorMessage = "Ce ticket n'existe plus."
+  }
 
   return (
     <form
@@ -89,6 +116,23 @@ export function TicketEditForm({ ticket, onDone }: TicketEditFormProps) {
       onKeyDown={handleKeyDown}
       noValidate
     >
+      <ProjectField
+        projects={projects}
+        selected={project}
+        isLoading={projectsQuery.isPending}
+        loadingFailed={projectsQuery.isLoadingError}
+        isRetrying={projectsQuery.isFetching}
+        onRetry={() => void projectsQuery.refetch()}
+        error={isProjectGone ? "Ce projet n'existe plus. Choisis-en un autre." : undefined}
+        // Prévient avant l'enregistrement : le numéro exact n'est connu qu'après
+        hint={
+          isMoving && project
+            ? `La clé ${initialTicket.key} va changer : le ticket recevra un nouveau numéro dans ${project.key}.`
+            : undefined
+        }
+        onChange={chooseProject}
+      />
+
       <TicketFormFields values={values} errors={errors} onChange={updateField} />
 
       {mutation.isError && (

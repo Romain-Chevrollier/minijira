@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
 
 import { fetchProjects } from '../api/projects'
-import type { Project } from '../api/projects'
 import { ApiError, createTicket } from '../api/tickets'
+import { ProjectField } from './ProjectField'
 import { TicketFormFields } from './TicketFormFields'
 import type { TicketField } from './TicketFormFields'
 import {
@@ -147,81 +147,5 @@ export function TicketCreateForm({
         </button>
       </div>
     </form>
-  )
-}
-
-interface ProjectFieldProps {
-  projects: Project[] | undefined
-  selected: Project | undefined
-  isLoading: boolean
-  loadingFailed: boolean
-  isRetrying: boolean
-  onRetry: () => void
-  error: string | undefined
-  onChange: (value: string) => void
-}
-
-/** Liste déroulante des projets, avec son chargement et ses erreurs. */
-function ProjectField({
-  projects,
-  selected,
-  isLoading,
-  loadingFailed,
-  isRetrying,
-  onRetry,
-  error,
-  onChange,
-}: ProjectFieldProps) {
-  const id = useId()
-
-  let placeholder: string | null = null
-  if (isLoading) placeholder = 'Chargement des projets…'
-  else if (loadingFailed) placeholder = 'Projets indisponibles'
-  else if (!selected) placeholder = 'Choisis un projet'
-
-  return (
-    <div className="field project-field">
-      <label htmlFor={`${id}-project`}>
-        Projet <span aria-hidden="true">*</span>
-      </label>
-      <select
-        id={`${id}-project`}
-        value={selected ? String(selected.id) : ''}
-        onChange={(event) => onChange(event.target.value)}
-        disabled={projects === undefined}
-        required
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-project-error` : undefined}
-      >
-        {placeholder && (
-          <option value="" disabled>
-            {placeholder}
-          </option>
-        )}
-        {projects?.map((project) => (
-          <option key={project.id} value={project.id}>
-            {project.name} ({project.key})
-          </option>
-        ))}
-      </select>
-      {error && (
-        <p id={`${id}-project-error`} className="field-error">
-          {error}
-        </p>
-      )}
-      {loadingFailed && (
-        <div role="alert" className="project-field-alert">
-          <p className="field-error">Impossible de charger les projets.</p>
-          <button
-            type="button"
-            className="button-secondary"
-            onClick={onRetry}
-            disabled={isRetrying}
-          >
-            Réessayer
-          </button>
-        </div>
-      )}
-    </div>
   )
 }

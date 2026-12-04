@@ -37,8 +37,14 @@ export interface TicketCreatePayload extends TicketCreate {
   project_id: number
 }
 
-/** Champs à modifier (TicketUpdate) : seuls les champs présents sont changés. */
-export type TicketUpdate = Partial<TicketCreate & { status: TicketStatus }>
+/**
+ * Champs à modifier (TicketUpdate) : seuls les champs présents sont changés.
+ * Un autre project_id déplace le ticket, qui y reçoit le numéro suivant (422 si le
+ * projet n'existe plus).
+ */
+export type TicketUpdate = Partial<
+  TicketCreate & { status: TicketStatus; project_id: number }
+>
 
 /** Liste des tickets, du plus récent au plus ancien (tri fait par l'API). */
 export async function fetchTickets(): Promise<Ticket[]> {

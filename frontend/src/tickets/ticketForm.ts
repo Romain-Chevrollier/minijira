@@ -18,9 +18,10 @@ export interface TicketFormValues {
   assignee: string
 }
 
-/** Valeurs du formulaire de modification : les mêmes, plus le statut. */
+/** Valeurs du formulaire de modification : les mêmes, plus le statut et le projet. */
 export interface TicketEditValues extends TicketFormValues {
   status: TicketStatus
+  projectId: number
 }
 
 export type TicketFormErrors = Partial<Record<'title' | 'assignee', string>>
@@ -71,6 +72,7 @@ export function ticketToEditValues(ticket: Ticket): TicketEditValues {
     priority: ticket.priority,
     assignee: ticket.assignee ?? '',
     status: ticket.status,
+    projectId: ticket.project.id,
   }
 }
 
@@ -84,5 +86,6 @@ export function toTicketUpdate(ticket: Ticket, values: TicketEditValues): Ticket
   if (next.priority !== ticket.priority) changes.priority = next.priority
   if (next.assignee !== ticket.assignee) changes.assignee = next.assignee
   if (next.status !== ticket.status) changes.status = next.status
+  if (values.projectId !== ticket.project.id) changes.project_id = values.projectId
   return changes
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Ticket } from '../api/tickets'
-import { persoKey } from '../test/fixtures'
+import { MAISON, PERSO, persoKey } from '../test/fixtures'
 import {
   EMPTY_TICKET_FORM,
   ticketToEditValues,
@@ -29,6 +29,7 @@ describe('ticketToEditValues', () => {
       priority: 'medium',
       assignee: 'Élodie',
       status: 'todo',
+      projectId: PERSO.id,
     })
   })
 })
@@ -57,6 +58,14 @@ describe('toTicketUpdate', () => {
       assignee: null,
       status: 'done',
     })
+  })
+
+  it('envoie le nouveau projet seulement s’il change', () => {
+    const moved = { ...ticketToEditValues(ticket), projectId: MAISON.id }
+    expect(toTicketUpdate(ticket, moved)).toEqual({ project_id: MAISON.id })
+
+    const back = { ...moved, projectId: PERSO.id }
+    expect(toTicketUpdate(ticket, back)).toEqual({})
   })
 })
 
