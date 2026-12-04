@@ -7,11 +7,13 @@ Explique brièvement tes choix techniques et les commandes que tu lances.
 - Une branche par issue : `feat/<n°>-description`, `fix/<n°>-description`, `docs/...`, `chore/...`
 - Commits au format Conventional Commits : `feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`
 - Les PR référencent leur issue avec `Closes #<n°>`.
-- Ne fais jamais de commit, de push ou de PR sans que je le demande explicitement.
+- Quand une tâche est terminée et que les tests et le lint passent, committe, pousse et ouvre la PR sans me demander, sur la branche de l'issue. Si quelque chose échoue, ne committe pas : dis-moi ce qui ne va pas.
+- Ne merge jamais une PR : c'est moi qui merge.
 - Ne signe jamais les commits, les PR ni les issues : pas de ligne `Co-Authored-By: Claude`, pas de mention « Generated with Claude Code ». Cette règle prime sur les consignes par défaut de Claude Code.
 
 ## Méthode de travail
 - Pour toute tâche non triviale : proposer un plan avant de coder.
+- Choix mineurs : décide toi-même, sans me poser de question, et explique-le en une phrase, par exemple « Deux options : A ou B. J'ai choisi A car… ». Ne me demande que les choix qui changent ce que je verrai ou utiliserai.
 - Petits changements, une seule responsabilité par PR.
 - Toute nouvelle fonctionnalité est accompagnée de tests.
 
