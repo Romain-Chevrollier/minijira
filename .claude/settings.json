@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run lint)",
+      "Bash(npm test)",
+      "Bash(git fetch)",
+      "Bash(git fetch *)",
+      "Bash(docker compose run --rm backend-tests)",
+      "Bash(docker compose run --rm backend-tests ruff check .)",
+      "Bash(curl -s http://localhost/api/tickets)",
+      "Bash(npm view *)",
+      "Bash(docker compose ps)",
+      "Bash(docker compose ps *)",
+      "Bash(gh run watch *)",
+      "Bash(gh label list)",
+      "Bash(gh label list *)"
+    ]
+  }
+}
