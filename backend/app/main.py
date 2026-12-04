@@ -6,9 +6,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import Project, Ticket, TicketStatus
+from app.models import Comment, Project, Ticket, TicketStatus
 from app.numbering import move_to_project, next_ticket_number
 from app.schemas import (
+    CommentCreate,
+    CommentRead,
+    CommentUpdate,
     ProjectCreate,
     ProjectRead,
     ProjectUpdate,
@@ -184,4 +187,65 @@ def delete_ticket(ticket_id: int, db: Annotated[Session, Depends(get_db)]) -> No
     # Suppression définitive : pas de corbeille ni de suppression logique.
     # Son numéro n'est jamais réattribué (voir app/numbering.py).
     db.delete(ticket)
+    db.commit()
+
+
+def get_ticket_or_404(db: Session, ticket_id: int) -> Ticket:
+    ticket = db.get(Ticket, ticket_id)
+    if ticket is None:
+        raise HTTPException(status_code=404, detail="Ticket introuvable")
+    return ticket
+
+
+def get_comment_or_404(db: Session, comment_id: int) -> Comment:
+    comment = db.get(Comment, comment_id)
+    if comment is None:
+        raise HTTPException(status_code=404, detail="Commentaire introuvable")
+    return comment
+
+
+@app.get("/tickets/{ticket_id}/comments", response_model=list[CommentRead])
+def list_comments(
+    ticket_id: int, db: Annotated[Session, Depends(get_db)]
+) -> list[Comment]:
+    get_ticket_or_404(db, ticket_id)
+    # Du plus récent au plus ancien : l'id est croissant, donc pas d'ex-aequo
+    return list(
+        db.scalars(
+            select(Comment)
+            .where(Comment.ticket_id == ticket_id)
+            .order_by(Comment.id.desc())
+        )
+    )
+
+
+@app.post("/tickets/{ticket_id}/comments", status_code=201, response_model=CommentRead)
+def create_comment(
+    ticket_id: int, payload: CommentCreate, db: Annotated[Session, Depends(get_db)]
+) -> Comment:
+    get_ticket_or_404(db, ticket_id)
+    comment = Comment(ticket_id=ticket_id, body=payload.body)
+    db.add(comment)
+    db.commit()
+    db.refresh(comment)
+    return comment
+
+
+@app.patch("/comments/{comment_id}", response_model=CommentRead)
+def update_comment(
+    comment_id: int, payload: CommentUpdate, db: Annotated[Session, Depends(get_db)]
+) -> Comment:
+    comment = get_comment_or_404(db, comment_id)
+    comment.body = payload.body
+    # Date fixée par PostgreSQL, comme celle de création
+    comment.updated_at = func.now()
+    db.commit()
+    db.refresh(comment)
+    return comment
+
+
+@app.delete("/comments/{comment_id}", status_code=204)
+def delete_comment(comment_id: int, db: Annotated[Session, Depends(get_db)]) -> None:
+    comment = get_comment_or_404(db, comment_id)
+    db.delete(comment)
     db.commit()

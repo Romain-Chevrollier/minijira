@@ -89,3 +89,22 @@ class Ticket(Base):
     def key(self) -> str:
         """Clé lisible du ticket, par exemple PERSO-12."""
         return f"{self.project.key}-{self.number}"
+
+
+class Comment(Base):
+    __tablename__ = "comments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # ondelete="CASCADE" : PostgreSQL supprime les commentaires avec leur ticket
+    ticket_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "tickets.id", name="fk_comments_ticket_id_tickets", ondelete="CASCADE"
+        ),
+        index=True,
+    )
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    # Vide tant que le commentaire n'a jamais été modifié
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -127,3 +127,30 @@ class TicketRead(BaseModel):
     assignee: str | None
     status: TicketStatus
     created_at: datetime
+
+
+# Texte simple : les espaces au début et à la fin sont retirés, les retours à la
+# ligne à l'intérieur sont gardés. 5 000 caractères, environ deux pages.
+CommentBody = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)
+]
+
+
+class CommentCreate(BaseModel):
+    body: CommentBody
+
+
+class CommentUpdate(BaseModel):
+    # Seul le texte se modifie : un commentaire ne change pas de ticket
+    body: CommentBody
+
+
+class CommentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    ticket_id: int
+    body: str
+    created_at: datetime
+    # null tant que le commentaire n'a jamais été modifié
+    updated_at: datetime | None
