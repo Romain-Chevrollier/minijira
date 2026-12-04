@@ -10,6 +10,7 @@ from app.numbering import next_ticket_number
 from tests.databases import BACKEND_DIR, run_alembic
 
 BEFORE_PROJECTS = "cad4a44e2c0c"
+BEFORE_COMMENTS = "4b7e2f9a1c3d"
 OLD_COLUMNS = ["id", "title", "description", "priority", "status", "assignee"]
 
 # Tickets créés avant les projets, volontairement pas dans l'ordre chronologique :
@@ -121,6 +122,35 @@ def test_migration_can_be_undone_and_redone(make_database):
 
     run_alembic(url, "upgrade", "head")
     assert query(url, "SELECT number FROM tickets ORDER BY id") == [(3,), (1,), (2,)]
+
+
+def test_comments_migration_keeps_tickets_and_can_be_undone(make_database):
+    url = make_database(revision=BEFORE_COMMENTS)
+    engine = create_engine(url)
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO tickets (title, priority, status, project_id, number) "
+                "SELECT 'Garder', 'low', 'todo', id, 1 FROM projects"
+            )
+        )
+    engine.dispose()
+    tickets = "SELECT id, title, number FROM tickets"
+    before = query(url, tickets)
+
+    run_alembic(url, "upgrade", "head")
+    assert query(url, tickets) == before
+    assert query(url, "SELECT count(*) FROM comments") == [(0,)]
+
+    run_alembic(url, "downgrade", BEFORE_COMMENTS)
+    engine = create_engine(url)
+    tables = inspect(engine).get_table_names()
+    engine.dispose()
+    assert "comments" not in tables
+    assert query(url, tickets) == before
+
+    run_alembic(url, "upgrade", "head")
+    assert query(url, "SELECT count(*) FROM comments") == [(0,)]
 
 
 def test_models_match_migrations(make_database):
