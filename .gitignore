@@ -17,6 +17,9 @@ dist/
 # Sauvegardes des tickets (docker compose run --rm backup) : restent sur l'ordinateur
 backups/
 
+# Consignes personnelles pour Claude Code : restent sur l'ordinateur
+CLAUDE.local.md
+
 # IDE / OS
 .vscode/
 .idea/
