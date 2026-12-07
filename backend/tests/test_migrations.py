@@ -10,7 +10,8 @@ from app.numbering import next_ticket_number
 from tests.databases import BACKEND_DIR, run_alembic
 
 BEFORE_PROJECTS = "cad4a44e2c0c"
-BEFORE_COMMENTS = "4b7e2f9a1c3d"
+PROJECTS = BEFORE_COMMENTS = "4b7e2f9a1c3d"
+BEFORE_NO_ASSIGNEE = "8d3f5a7c2e1b"
 OLD_COLUMNS = ["id", "title", "description", "priority", "status", "assignee"]
 
 # Tickets créés avant les projets, volontairement pas dans l'ordre chronologique :
@@ -87,7 +88,8 @@ def test_migration_numbers_existing_tickets_from_oldest(make_database):
     fill_with_old_tickets(url)
     before = old_fields(url)
 
-    run_alembic(url, "upgrade", "head")
+    # Jusqu'aux projets seulement : une migration suivante supprime `assignee`
+    run_alembic(url, "upgrade", PROJECTS)
 
     # Rien d'autre ne change : identifiants, titres, dates...
     assert sorted(old_fields(url)) == sorted(before)
@@ -107,7 +109,7 @@ def test_migration_can_be_undone_and_redone(make_database):
     url = make_database(revision=BEFORE_PROJECTS)
     fill_with_old_tickets(url)
     before = old_fields(url)
-    run_alembic(url, "upgrade", "head")
+    run_alembic(url, "upgrade", PROJECTS)
 
     run_alembic(url, "downgrade", BEFORE_PROJECTS)
 
@@ -151,6 +153,51 @@ def test_comments_migration_keeps_tickets_and_can_be_undone(make_database):
 
     run_alembic(url, "upgrade", "head")
     assert query(url, "SELECT count(*) FROM comments") == [(0,)]
+
+
+def ticket_columns(url):
+    engine = create_engine(url)
+    columns = [column["name"] for column in inspect(engine).get_columns("tickets")]
+    engine.dispose()
+    return columns
+
+
+def test_assignee_migration_keeps_tickets_and_can_be_undone(make_database):
+    url = make_database(revision=BEFORE_NO_ASSIGNEE)
+    engine = create_engine(url)
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO tickets "
+                "(title, description, priority, status, assignee, project_id, number) "
+                "SELECT 'Garder', 'Détails : été', 'high', 'done', 'Alice', id, 1 "
+                "FROM projects"
+            )
+        )
+        connection.execute(
+            text(
+                "INSERT INTO comments (ticket_id, body) SELECT id, 'Noté' FROM tickets"
+            )
+        )
+    engine.dispose()
+    tickets = (
+        "SELECT id, title, description, priority, status, project_id, number, "
+        "created_at FROM tickets"
+    )
+    before = query(url, tickets)
+
+    run_alembic(url, "upgrade", "head")
+    assert "assignee" not in ticket_columns(url)
+    assert query(url, tickets) == before
+    assert query(url, "SELECT body FROM comments") == [("Noté",)]
+
+    # Le retour en arrière recrée la colonne, vide : les noms ne reviennent pas
+    run_alembic(url, "downgrade", BEFORE_NO_ASSIGNEE)
+    assert query(url, "SELECT assignee FROM tickets") == [(None,)]
+    assert query(url, tickets) == before
+
+    run_alembic(url, "upgrade", "head")
+    assert "assignee" not in ticket_columns(url)
 
 
 def test_models_match_migrations(make_database):

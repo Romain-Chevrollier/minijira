@@ -14,7 +14,6 @@ const createdTicket: Ticket = {
   title: 'Préparer la démo',
   description: null,
   priority: 'high',
-  assignee: 'Romain',
   status: 'todo',
   created_at: '2026-11-19T12:00:00Z',
 }
@@ -94,7 +93,6 @@ describe('TicketCreateForm', () => {
 
     await user.type(titleField(), '  Préparer la démo  ')
     await user.selectOptions(screen.getByLabelText('Priorité'), 'Haute')
-    await user.type(screen.getByLabelText('Assigné'), ' Romain ')
     await user.click(screen.getByRole('button', { name: 'Créer' }))
 
     await waitFor(() => expect(onCreated).toHaveBeenCalledOnce())
@@ -103,7 +101,6 @@ describe('TicketCreateForm', () => {
         title: 'Préparer la démo',
         description: null,
         priority: 'high',
-        assignee: 'Romain',
         project_id: 1,
       },
     ])
@@ -232,12 +229,18 @@ describe('TicketCreateForm', () => {
     expect(screen.queryByText('Le titre est obligatoire.')).not.toBeInTheDocument()
   })
 
-  it("limite la saisie du titre à 200 caractères et de l'assigné à 100", () => {
+  it('limite la saisie du titre à 200 caractères', () => {
     stubApi()
     renderForm()
 
     expect(titleField()).toHaveAttribute('maxLength', '200')
-    expect(screen.getByLabelText('Assigné')).toHaveAttribute('maxLength', '100')
+  })
+
+  it("ne demande pas de personne assignée (outil personnel, sans comptes)", () => {
+    stubApi()
+    renderForm()
+
+    expect(screen.queryByLabelText('Assigné')).not.toBeInTheDocument()
   })
 
   it("garde la saisie et affiche un message si l'API refuse les valeurs", async () => {

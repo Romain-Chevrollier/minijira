@@ -11,7 +11,6 @@ import { mockServer } from '../test/server'
 const base = {
   description: null,
   priority: 'medium',
-  assignee: null,
   created_at: '2026-11-02T12:00:00Z',
 } as const
 

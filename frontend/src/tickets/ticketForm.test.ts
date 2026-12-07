@@ -16,7 +16,6 @@ const ticket: Ticket = {
   title: 'Préparer la démo',
   description: null,
   priority: 'medium',
-  assignee: 'Élodie',
   status: 'todo',
   created_at: '2026-11-18T12:00:00Z',
 }
@@ -27,7 +26,6 @@ describe('ticketToEditValues', () => {
       title: 'Préparer la démo',
       description: '',
       priority: 'medium',
-      assignee: 'Élodie',
       status: 'todo',
       projectId: PERSO.id,
     })
@@ -49,13 +47,11 @@ describe('toTicketUpdate', () => {
       ...ticketToEditValues(ticket),
       title: ' Démo prête ',
       description: 'Avec des slides',
-      assignee: '   ',
       status: 'done' as const,
     }
     expect(toTicketUpdate(ticket, values)).toEqual({
       title: 'Démo prête',
       description: 'Avec des slides',
-      assignee: null,
       status: 'done',
     })
   })
@@ -89,15 +85,6 @@ describe('validateTicketForm', () => {
     const title = `  ${'a'.repeat(200)}  `
     expect(validateTicketForm({ ...EMPTY_TICKET_FORM, title })).toEqual({})
   })
-
-  it('refuse un assigné de plus de 100 caractères', () => {
-    const errors = validateTicketForm({
-      ...EMPTY_TICKET_FORM,
-      title: 'Un titre',
-      assignee: 'a'.repeat(101),
-    })
-    expect(errors.assignee).toBe("L'assigné ne doit pas dépasser 100 caractères.")
-  })
 })
 
 describe('toTicketCreate', () => {
@@ -107,13 +94,11 @@ describe('toTicketCreate', () => {
         title: '  Préparer la démo  ',
         description: '  Avec des slides ',
         priority: 'high',
-        assignee: ' Romain ',
       }),
     ).toEqual({
       title: 'Préparer la démo',
       description: 'Avec des slides',
       priority: 'high',
-      assignee: 'Romain',
     })
   })
 
@@ -124,7 +109,6 @@ describe('toTicketCreate', () => {
       title: 'Un titre',
       description: null,
       priority: 'medium',
-      assignee: null,
     })
   })
 })

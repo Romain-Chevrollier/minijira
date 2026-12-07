@@ -5,7 +5,7 @@ un workflow d'équipe (issues, branches, pull requests, CI, code review).
 
 ## Fonctionnalités
 
-- **Tickets** : titre, description, priorité, personne assignée et statut ; création, modification
+- **Tickets** : titre, description, priorité et statut ; création, modification
   et suppression depuis une popup.
 - **Board Kanban** (À faire, En cours, Terminé) : glisser une carte change son statut. Une vue
   **Liste** montre aussi tous les tickets.

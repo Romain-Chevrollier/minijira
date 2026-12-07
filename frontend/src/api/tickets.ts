@@ -19,7 +19,6 @@ export interface Ticket {
   title: string
   description: string | null
   priority: TicketPriority
-  assignee: string | null
   status: TicketStatus
   created_at: string
 }
@@ -29,7 +28,6 @@ export interface TicketCreate {
   title: string
   description: string | null
   priority: TicketPriority
-  assignee: string | null
 }
 
 /** Création : les champs communs, plus le projet (422 s'il n'existe plus). */

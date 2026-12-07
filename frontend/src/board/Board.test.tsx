@@ -15,7 +15,6 @@ const tickets: Ticket[] = [
     title: 'Installer le projet',
     description: null,
     priority: 'low',
-    assignee: null,
     status: 'todo',
     created_at: '2026-11-02T12:00:00Z',
   },
@@ -25,7 +24,6 @@ const tickets: Ticket[] = [
     title: 'Préparer la démo',
     description: null,
     priority: 'high',
-    assignee: 'Élodie',
     status: 'todo',
     created_at: '2026-11-01T12:00:00Z',
   },
@@ -35,7 +33,6 @@ const tickets: Ticket[] = [
     title: 'Écrire la doc',
     description: null,
     priority: 'medium',
-    assignee: null,
     status: 'in_progress',
     created_at: '2026-11-05T12:00:00Z',
   },
@@ -93,15 +90,14 @@ describe('Board', () => {
     expect(within(column('À faire')).queryByText('Aucun ticket')).not.toBeInTheDocument()
   })
 
-  it("une carte affiche la clé, le titre, la priorité et l'assigné s'il y en a un", async () => {
+  it('une carte affiche la clé, le titre et la priorité, rien d’autre', async () => {
     await setup()
 
-    const withAssignee = screen.getByRole('link', { name: /Préparer la démo/ })
-    expect(within(withAssignee).getByText('Haute')).toBeInTheDocument()
-    expect(within(withAssignee).getByText('Élodie')).toBeInTheDocument()
+    const card = screen.getByRole('link', { name: /Préparer la démo/ })
+    expect(within(card).getByText('Haute')).toBeInTheDocument()
 
-    const withoutAssignee = screen.getByRole('link', { name: /Installer le projet/ })
-    expect(withoutAssignee).toHaveTextContent(/^PERSO-1Installer le projetBasse$/)
+    const other = screen.getByRole('link', { name: /Installer le projet/ })
+    expect(other).toHaveTextContent(/^PERSO-1Installer le projetBasse$/)
   })
 
   it('un clic sur une carte ouvre sa popup par-dessus le board', async () => {
@@ -110,7 +106,7 @@ describe('Board', () => {
     await user.click(screen.getByRole('link', { name: /Préparer la démo/ }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Préparer la démo' })
-    expect(within(dialog).getByText('Élodie')).toBeInTheDocument()
+    expect(within(dialog).getByText('Créé le')).toBeInTheDocument()
     expect(column('À faire')).toBeInTheDocument()
   })
 
