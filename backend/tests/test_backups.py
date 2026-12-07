@@ -7,7 +7,6 @@ Docker (`docker compose run --rm backend-tests`), en local comme en CI.
 import io
 import subprocess
 from datetime import datetime
-from pathlib import Path
 
 import pytest
 from sqlalchemy import create_engine, select, text
@@ -123,28 +122,6 @@ def test_failed_backup_leaves_no_file(make_database, tmp_path):
         create_backup(missing.render_as_string(hide_password=False), tmp_path)
 
     assert list(tmp_path.iterdir()) == []
-
-
-@pytest.fixture
-def broken_pg_dump(monkeypatch):
-    """pg_dump qui n'écrit que la moitié du fichier, puis échoue ou dit avoir réussi.
-
-    Simule une coupure en cours de sauvegarde (disque plein, base arrêtée...).
-    """
-    real_run = backups.run
-
-    def install(exit_code):
-        def run(command, **kwargs):
-            result = real_run(command, **kwargs)
-            if command[0] != "pg_dump":
-                return result
-            output = Path(command[2].removeprefix("--file="))
-            output.write_bytes(output.read_bytes()[: output.stat().st_size // 2])
-            return subprocess.CompletedProcess(command, exit_code, "", "coupure")
-
-        monkeypatch.setattr(backups, "run", run)
-
-    return install
 
 
 def test_interrupted_backup_leaves_no_file(make_database, tmp_path, broken_pg_dump):
