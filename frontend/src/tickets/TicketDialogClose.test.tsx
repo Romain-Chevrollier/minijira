@@ -14,7 +14,6 @@ const ticket: Ticket = {
   title: 'Mon ticket',
   description: null,
   priority: 'low',
-  assignee: null,
   status: 'todo',
   created_at: '2026-11-02T12:00:00Z',
 }

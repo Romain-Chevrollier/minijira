@@ -73,10 +73,6 @@ export function TicketDetails({ ticket, onEdit, onDeleted }: TicketDetailsProps)
       <dl className="ticket-facts">
         <dt>Projet</dt>
         <dd>{ticket.project.name}</dd>
-        <dt>Assigné</dt>
-        <dd className={ticket.assignee ? undefined : 'empty'}>
-          {ticket.assignee ?? 'Non assigné'}
-        </dd>
         <dt>Créé le</dt>
         <dd>
           <time dateTime={ticket.created_at}>{formatDate(ticket.created_at)}</time>

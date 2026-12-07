@@ -14,7 +14,6 @@ const fullTicket: Ticket = {
   title: 'Préparer la démo',
   description: 'Montrer la liste\net le formulaire',
   priority: 'high',
-  assignee: 'Élodie',
   status: 'in_progress',
   created_at: '2026-11-18T12:00:00Z',
 }
@@ -25,7 +24,6 @@ const bareTicket: Ticket = {
   title: 'Installer le projet',
   description: null,
   priority: 'low',
-  assignee: null,
   status: 'todo',
   created_at: '2026-11-02T12:00:00Z',
 }
@@ -54,7 +52,8 @@ describe('Popup de détail', () => {
     expect(within(dialog).getByText('Personnel')).toBeInTheDocument()
     expect(within(dialog).getByText('En cours')).toBeInTheDocument()
     expect(within(dialog).getByText('Haute')).toBeInTheDocument()
-    expect(within(dialog).getByText('Élodie')).toBeInTheDocument()
+    // Plus de personne assignée : l'application n'a pas de comptes
+    expect(within(dialog).queryByText('Assigné')).not.toBeInTheDocument()
     expect(within(dialog).getByText('18/11/2026')).toBeInTheDocument()
     expect(within(dialog).getByText(/Montrer la liste/)).toBeInTheDocument()
     // La liste reste affichée derrière
@@ -66,7 +65,6 @@ describe('Popup de détail', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Installer le projet' })
 
-    expect(within(dialog).getByText('Non assigné')).toBeInTheDocument()
     expect(within(dialog).getByText('Aucune description.')).toBeInTheDocument()
   })
 
@@ -104,7 +102,7 @@ describe('Popup de détail', () => {
     const { user } = setup()
     const dialog = await openFromList(user, 'Préparer la démo')
 
-    await user.click(within(dialog).getByText('Élodie'))
+    await user.click(within(dialog).getByText('Créé le'))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
 
     // Un clic sur le fond assombri atteint l'élément <dialog> lui-même
@@ -257,7 +255,7 @@ describe('Modification depuis la popup', () => {
     const { user, server } = setup('/liste/tickets/2')
     const dialog = await screen.findByRole('dialog', { name: 'Préparer la démo' })
     await user.click(within(dialog).getByRole('button', { name: 'Modifier' }))
-    await user.type(within(dialog).getByLabelText('Assigné'), ' et Romain')
+    await user.type(within(dialog).getByLabelText(/Titre/), ' modifiée')
 
     // La prochaine requête (l'enregistrement) est refusée par l'API
     server.fetchMock.mockImplementationOnce(async () => jsonResponse({ detail: [] }, 422))
@@ -266,7 +264,7 @@ describe('Modification depuis la popup', () => {
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       "Le ticket n'a pas pu être modifié. Le serveur a refusé ces valeurs.",
     )
-    expect(within(dialog).getByLabelText('Assigné')).toHaveValue('Élodie et Romain')
+    expect(within(dialog).getByLabelText(/Titre/)).toHaveValue('Préparer la démo modifiée')
   })
 
   it('Annuler abandonne les changements', async () => {

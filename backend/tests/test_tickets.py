@@ -14,7 +14,6 @@ def test_create_ticket_returns_201_and_ticket(client):
         client,
         description="Le bouton ne répond pas",
         priority="high",
-        assignee="Alice",
     )
 
     assert response.status_code == 201
@@ -23,7 +22,7 @@ def test_create_ticket_returns_201_and_ticket(client):
     assert body["title"] == "Corriger le login"
     assert body["description"] == "Le bouton ne répond pas"
     assert body["priority"] == "high"
-    assert body["assignee"] == "Alice"
+    assert "assignee" not in body
     assert body["status"] == "todo"
     datetime.fromisoformat(body["created_at"])  # lève une erreur si pas ISO 8601
 
@@ -67,15 +66,20 @@ def test_optional_fields_default_to_null(client):
     body = create_ticket(client).json()
 
     assert body["description"] is None
-    assert body["assignee"] is None
 
 
-@pytest.mark.parametrize("field", ["description", "assignee"])
-def test_blank_optional_field_becomes_null(client, field):
-    response = create_ticket(client, **{field: "   "})
+def test_blank_description_becomes_null(client):
+    response = create_ticket(client, description="   ")
 
     assert response.status_code == 201
-    assert response.json()[field] is None
+    assert response.json()["description"] is None
+
+
+def test_assignee_sent_by_an_old_client_is_ignored(client):
+    response = create_ticket(client, assignee="Alice")
+
+    assert response.status_code == 201
+    assert "assignee" not in response.json()
 
 
 def test_title_is_stripped(client):
@@ -103,18 +107,11 @@ def test_missing_title_returns_422(client):
     assert response.status_code == 422
 
 
-def test_assignee_over_100_characters_returns_422(client):
-    response = create_ticket(client, assignee="a" * 101)
-
-    assert response.status_code == 422
-
-
 def test_get_ticket_returns_200_and_ticket(client):
     created = create_ticket(
         client,
         description="Le bouton ne répond pas",
         priority="high",
-        assignee="Alice",
     ).json()
 
     response = client.get(f"/tickets/{created['id']}")
@@ -144,9 +141,7 @@ def test_list_tickets_empty_returns_empty_list(client):
 
 def test_list_tickets_returns_all_tickets(client):
     first = create_ticket(client, title="Premier").json()
-    second = create_ticket(
-        client, title="Second", description="Détails", assignee="Bob"
-    ).json()
+    second = create_ticket(client, title="Second", description="Détails").json()
 
     response = client.get("/tickets")
 
@@ -179,7 +174,6 @@ def test_update_ticket_returns_200_and_updated_ticket(client):
         title="Nouveau titre",
         description="Nouvelle description",
         priority="high",
-        assignee="Bob",
         status="in_progress",
     )
 
@@ -188,7 +182,6 @@ def test_update_ticket_returns_200_and_updated_ticket(client):
     assert body["title"] == "Nouveau titre"
     assert body["description"] == "Nouvelle description"
     assert body["priority"] == "high"
-    assert body["assignee"] == "Bob"
     assert body["status"] == "in_progress"
 
 
@@ -204,9 +197,7 @@ def test_update_ticket_is_saved_in_database(client, db_session):
 
 
 def test_update_ticket_keeps_fields_not_sent(client):
-    created = create_ticket(
-        client, description="Détails", priority="low", assignee="Alice"
-    ).json()
+    created = create_ticket(client, description="Détails", priority="low").json()
 
     response = update_ticket(client, created["id"], priority="high")
 
@@ -236,7 +227,6 @@ def test_any_status_change_is_allowed(client, start, target):
         {"title": ""},
         {"title": "   "},
         {"title": "a" * 201},
-        {"assignee": "a" * 101},
     ],
 )
 def test_update_with_invalid_value_returns_422(client, fields):
@@ -264,16 +254,23 @@ def test_update_required_field_to_null_returns_422(client, field):
     assert response.status_code == 422
 
 
-@pytest.mark.parametrize("field", ["description", "assignee"])
-def test_update_optional_field_to_null_clears_it(client, field):
-    ticket_id = create_ticket(client, description="Détails", assignee="Alice").json()[
-        "id"
-    ]
+def test_update_description_to_null_clears_it(client):
+    ticket_id = create_ticket(client, description="Détails").json()["id"]
 
-    response = update_ticket(client, ticket_id, **{field: None})
+    response = update_ticket(client, ticket_id, description=None)
 
     assert response.status_code == 200
-    assert response.json()[field] is None
+    assert response.json()["description"] is None
+
+
+def test_update_ignores_assignee_sent_by_an_old_client(client):
+    ticket_id = create_ticket(client).json()["id"]
+
+    response = update_ticket(client, ticket_id, title="Nouveau", assignee="Alice")
+
+    assert response.status_code == 200
+    assert response.json()["title"] == "Nouveau"
+    assert "assignee" not in response.json()
 
 
 @pytest.mark.parametrize("body", [{}, {"id": 42, "created_at": "2020-01-01T00:00:00Z"}])

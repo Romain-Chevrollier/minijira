@@ -56,9 +56,6 @@ function TicketCardContent({ ticket }: { ticket: Ticket }) {
         <span className={`ticket-card-priority priority-tag priority-${ticket.priority}`}>
           {PRIORITY_LABELS[ticket.priority]}
         </span>
-        {ticket.assignee && (
-          <span className="ticket-card-assignee">{ticket.assignee}</span>
-        )}
       </span>
     </>
   )

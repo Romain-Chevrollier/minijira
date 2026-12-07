@@ -10,7 +10,6 @@ function makeTicket(overrides: Partial<Ticket> & Pick<Ticket, 'id'>): Ticket {
     title: `Ticket ${overrides.id}`,
     description: null,
     priority: 'medium',
-    assignee: null,
     status: 'todo',
     created_at: '2026-11-10T12:00:00Z',
     ...overrides,

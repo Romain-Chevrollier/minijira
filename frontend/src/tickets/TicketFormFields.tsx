@@ -2,7 +2,7 @@ import { useId } from 'react'
 
 import type { TicketPriority, TicketStatus } from '../api/tickets'
 import { PRIORITY_LABELS, STATUS_LABELS } from './labels'
-import { ASSIGNEE_MAX_LENGTH, TITLE_MAX_LENGTH } from './ticketForm'
+import { TITLE_MAX_LENGTH } from './ticketForm'
 import type { TicketFormErrors, TicketFormValues } from './ticketForm'
 import './TicketFormFields.css'
 
@@ -86,23 +86,6 @@ export function TicketFormFields({ values, errors, onChange }: TicketFormFieldsP
               </option>
             ))}
           </select>
-        </div>
-
-        <div className="field">
-          <label htmlFor={`${id}-assignee`}>Assigné</label>
-          <input
-            id={`${id}-assignee`}
-            value={values.assignee}
-            onChange={(event) => onChange('assignee', event.target.value)}
-            maxLength={ASSIGNEE_MAX_LENGTH}
-            aria-invalid={errors.assignee ? true : undefined}
-            aria-describedby={errors.assignee ? `${id}-assignee-error` : undefined}
-          />
-          {errors.assignee && (
-            <p id={`${id}-assignee-error`} className="field-error">
-              {errors.assignee}
-            </p>
-          )}
         </div>
       </div>
     </>

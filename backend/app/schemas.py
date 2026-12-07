@@ -4,7 +4,6 @@ from typing import Annotated, Self
 from pydantic import (
     BaseModel,
     ConfigDict,
-    Field,
     StringConstraints,
     field_validator,
     model_validator,
@@ -16,7 +15,6 @@ from app.models import TicketPriority, TicketStatus
 TicketTitle = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
 ]
-TicketAssignee = Annotated[str | None, Field(max_length=100)]
 
 
 def blank_to_none(value: object) -> object:
@@ -32,9 +30,8 @@ class TicketCreate(BaseModel):
     project_id: int | None = None
     description: str | None = None
     priority: TicketPriority = TicketPriority.MEDIUM
-    assignee: TicketAssignee = None
 
-    @field_validator("description", "assignee", mode="before")
+    @field_validator("description", mode="before")
     @classmethod
     def clean_optional_text(cls, value: object) -> object:
         return blank_to_none(value)
@@ -46,7 +43,6 @@ class TicketUpdate(BaseModel):
     title: TicketTitle | None = None
     description: str | None = None
     priority: TicketPriority | None = None
-    assignee: TicketAssignee = None
     status: TicketStatus | None = None
     # Nouveau projet : le ticket y reçoit le numéro suivant (PERSO-3 -> MAISON-5)
     project_id: int | None = None
@@ -60,7 +56,7 @@ class TicketUpdate(BaseModel):
             raise ValueError("ce champ ne peut pas être null")
         return value
 
-    @field_validator("description", "assignee", mode="before")
+    @field_validator("description", mode="before")
     @classmethod
     def clean_optional_text(cls, value: object) -> object:
         return blank_to_none(value)
@@ -124,7 +120,6 @@ class TicketRead(BaseModel):
     title: str
     description: str | None
     priority: TicketPriority
-    assignee: str | None
     status: TicketStatus
     created_at: datetime
 
