@@ -62,10 +62,10 @@ export function TicketDetails({ ticket, onEdit, onDeleted }: TicketDetailsProps)
   return (
     <div className="ticket-details">
       <div className="ticket-badges">
-        <span className={`badge badge-status-${ticket.status}`}>
+        <span className={`ticket-status ticket-status-${ticket.status}`}>
           {STATUS_LABELS[ticket.status]}
         </span>
-        <span className={`badge badge-priority-${ticket.priority}`}>
+        <span className={`priority-tag priority-${ticket.priority}`}>
           {PRIORITY_LABELS[ticket.priority]}
         </span>
       </div>

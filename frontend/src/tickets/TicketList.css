@@ -1,14 +1,10 @@
 /*
- * La liste est une grande fiche posée sur le bureau : papier, encre, ligne rouge sous
- * l'en-tête, lignes bleues entre les tickets. Le papier est le même dans les deux thèmes.
+ * La liste est une grande fiche posée sur le bureau (.paper-sheet) : ligne rouge sous
+ * l'en-tête, lignes bleues entre les tickets.
  * La feuille défile horizontalement si l'écran est trop étroit pour le tableau.
  */
 .ticket-list-sheet {
   overflow-x: auto;
-  border-radius: 3px;
-  background: var(--paper);
-  box-shadow: 0 1px 0 rgb(0 0 0 / 0.3), 0 8px 18px rgb(0 0 0 / 0.22);
-  color: var(--ink);
 }
 
 .ticket-list {
@@ -89,34 +85,6 @@
 .ticket-list time {
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
-}
-
-/* Statut : le libellé, précédé d'une pastille (vide à faire, bleue en cours, verte terminé) */
-.ticket-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.9rem;
-}
-
-.ticket-status::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  box-sizing: border-box;
-}
-
-.ticket-status-todo::before {
-  border: 1.5px solid var(--ink-muted);
-}
-
-.ticket-status-in_progress::before {
-  background: var(--status-in-progress);
-}
-
-.ticket-status-done::before {
-  background: var(--status-done);
 }
 
 .ticket-list-error {

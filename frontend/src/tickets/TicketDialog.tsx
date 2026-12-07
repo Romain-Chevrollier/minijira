@@ -134,7 +134,7 @@ export function TicketDialog() {
   return (
     <dialog
       ref={dialogRef}
-      className="ticket-dialog"
+      className="ticket-dialog paper-sheet"
       aria-labelledby={titleId}
       onKeyDown={handleKeyDown}
       onCancel={handleCancel}

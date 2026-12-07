@@ -14,8 +14,9 @@
 .project-field-hint {
   margin: 0;
   padding: 6px 10px;
-  border-radius: 6px;
+  border-left: 3px solid var(--paper-accent);
+  border-radius: 3px;
   font-size: 0.9rem;
-  color: var(--warning-text);
-  background: var(--warning-bg);
+  color: var(--ink);
+  background: var(--paper-highlight);
 }

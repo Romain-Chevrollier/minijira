@@ -65,7 +65,7 @@ function TicketTable({ tickets }: { tickets: readonly Ticket[] }) {
   const { search } = useLocation()
   // L'API renvoie déjà les tickets du plus récent au plus ancien : on garde son ordre
   return (
-    <div className="ticket-list-sheet">
+    <div className="ticket-list-sheet paper-sheet">
       <table className="ticket-list" aria-label="Tickets">
         <thead>
           <tr>

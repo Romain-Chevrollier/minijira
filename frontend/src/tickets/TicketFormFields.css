@@ -15,9 +15,10 @@
 .field textarea,
 .field select {
   padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
+  /* Sur une fiche, papier blanc et contour marqué ; ailleurs, les couleurs du bureau */
+  border: 1px solid var(--field-border, var(--border));
+  border-radius: 4px;
+  background: var(--field-bg, var(--surface));
   color: var(--text);
   font: inherit;
 }

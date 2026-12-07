@@ -199,7 +199,53 @@ a {
 }
 
 /*
- * Étiquette de priorité, la même sur les fiches du board et dans la liste (toujours sur papier).
+ * Grande fiche posée sur le bureau (liste, popup d'un ticket, création d'un ticket).
+ * Le papier est le même dans les deux thèmes : color-scheme: light fait prendre à toutes
+ * les couleurs light-dark() leur valeur claire à l'intérieur (texte, champs, boutons,
+ * menus déroulants), pour qu'elles restent lisibles sur le papier blanc.
+ */
+.paper-sheet {
+  color-scheme: light;
+  /* Champs de saisie : papier blanc, contour assez marqué pour être repéré (≥ 3:1) */
+  --field-bg: #ffffff;
+  --field-border: #8795a1;
+
+  border-radius: 3px;
+  background: var(--paper);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.3), 0 8px 18px rgb(0 0 0 / 0.22);
+  color: var(--ink);
+}
+
+/* Statut d'un ticket : le libellé, précédé d'une pastille (vide à faire, bleue en cours, verte terminé) */
+.ticket-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.ticket-status::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.ticket-status-todo::before {
+  border: 1.5px solid var(--ink-muted);
+}
+
+.ticket-status-in_progress::before {
+  background: var(--status-in-progress);
+}
+
+.ticket-status-done::before {
+  background: var(--status-done);
+}
+
+/*
+ * Étiquette de priorité, la même sur les fiches du board, dans la liste et la popup (toujours sur papier).
  * La couleur accompagne le libellé, elle ne le remplace pas.
  */
 .priority-tag {

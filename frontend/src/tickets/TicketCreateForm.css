@@ -12,3 +12,14 @@
   margin: 0;
   font-size: 1.15rem;
 }
+
+/* Création d'un ticket : une fiche vierge posée sur le bureau (.paper-sheet), titre au-dessus de la ligne rouge */
+.ticket-create-form {
+  padding: 18px 24px 24px;
+  border: 0;
+}
+
+.ticket-create-form h2 {
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--rule-red);
+}
