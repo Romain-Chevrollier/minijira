@@ -50,6 +50,13 @@
   --rule-blue: #cfe0ee;
   /* Encre des tickets terminés : grisée mais lisible (contraste ≥ 4,5:1 sur le papier atténué) */
   --ink-faded: #4a5661;
+  /* Sur le papier : ligne survolée au surligneur, et contour de focus ambre foncé
+     (le jaune de l'accent du thème sombre serait invisible sur le papier blanc) */
+  --paper-highlight: color-mix(in srgb, var(--accent-fill) 28%, var(--paper));
+  --paper-accent: #8a5f00;
+  /* Pastilles de statut de la liste */
+  --status-in-progress: #2f6fa3;
+  --status-done: #2e7d4f;
 
   /* Priorités : Haute en orange brûlé (texte blanc), Moyenne en jaune surligneur (texte encre) */
   --priority-high: #c2410c;
@@ -189,6 +196,37 @@ a {
 .button-danger:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/*
+ * Étiquette de priorité, la même sur les fiches du board et dans la liste (toujours sur papier).
+ * La couleur accompagne le libellé, elle ne le remplace pas.
+ */
+.priority-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.priority-high {
+  background: var(--priority-high);
+  color: var(--priority-high-text);
+}
+
+.priority-medium {
+  background: var(--priority-medium);
+  color: var(--priority-medium-text);
+}
+
+/* Basse : un simple contour, discret (l'encre grisée des fiches terminées si elle est définie) */
+.priority-low {
+  padding: 1px 7px;
+  border: 1px solid var(--card-ink-muted, var(--ink-muted));
+  color: var(--card-ink-muted, var(--ink-muted));
 }
 
 /* Projet filtré sans ticket (Board et Liste) */

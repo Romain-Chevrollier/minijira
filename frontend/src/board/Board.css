@@ -144,33 +144,12 @@
   display: contents;
 }
 
+/* Position de l'étiquette de priorité (son style est commun, dans index.css) */
 .ticket-card-priority {
   grid-column: 2;
   grid-row: 1;
   align-self: center;
   justify-self: end;
-  padding: 2px 8px;
-  border-radius: 3px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.4;
-}
-
-.priority-high {
-  background: var(--priority-high);
-  color: var(--priority-high-text);
-}
-
-.priority-medium {
-  background: var(--priority-medium);
-  color: var(--priority-medium-text);
-}
-
-/* Basse : un simple contour, la fiche reste calme */
-.priority-low {
-  padding: 1px 7px;
-  border: 1px solid var(--card-ink-muted);
-  color: var(--card-ink-muted);
 }
 
 /* Titre écrit sur les lignes bleues (même hauteur de ligne : 24 px) */

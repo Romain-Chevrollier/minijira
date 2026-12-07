@@ -65,45 +65,48 @@ function TicketTable({ tickets }: { tickets: readonly Ticket[] }) {
   const { search } = useLocation()
   // L'API renvoie déjà les tickets du plus récent au plus ancien : on garde son ordre
   return (
-    <table className="ticket-list" aria-label="Tickets">
-      <thead>
-        <tr>
-          <th scope="col">Clé</th>
-          <th scope="col">Titre</th>
-          <th scope="col">Statut</th>
-          <th scope="col">Priorité</th>
-          <th scope="col">Créé le</th>
-        </tr>
-      </thead>
-      <tbody>
-        {tickets.map((ticket) => (
-          <tr key={ticket.id}>
-            <td className="ticket-key">{ticket.key}</td>
-            <td className="ticket-list-title">
-              {/* Adresse relative à la vue, filtre compris : /liste/tickets/12?projet=MAISON.
-                  fromView : la popup saura revenir en arrière en se fermant */}
-              <Link to={{ pathname: `tickets/${ticket.id}`, search }} state={{ fromView: true }}>
-                {ticket.title}
-              </Link>
-            </td>
-            <td>
-              <span className={`badge badge-status-${ticket.status}`}>
-                {STATUS_LABELS[ticket.status]}
-              </span>
-            </td>
-            <td>
-              <span className={`badge badge-priority-${ticket.priority}`}>
-                {PRIORITY_LABELS[ticket.priority]}
-              </span>
-            </td>
-            <td>
-              <time dateTime={ticket.created_at}>
-                {formatDate(ticket.created_at)}
-              </time>
-            </td>
+    <div className="ticket-list-sheet">
+      <table className="ticket-list" aria-label="Tickets">
+        <thead>
+          <tr>
+            <th scope="col">Clé</th>
+            <th scope="col">Titre</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Priorité</th>
+            <th scope="col">Créé le</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {tickets.map((ticket) => (
+            <tr key={ticket.id} data-status={ticket.status}>
+              <td className="ticket-key">{ticket.key}</td>
+              <td className="ticket-list-title">
+                {/* Adresse relative à la vue, filtre compris : /liste/tickets/12?projet=MAISON.
+                    fromView : la popup saura revenir en arrière en se fermant */}
+                <Link to={{ pathname: `tickets/${ticket.id}`, search }} state={{ fromView: true }}>
+                  {ticket.title}
+                </Link>
+              </td>
+              <td>
+                <span className={`ticket-status ticket-status-${ticket.status}`}>
+                  {STATUS_LABELS[ticket.status]}
+                </span>
+              </td>
+              <td>
+                {/* Même étiquette que sur les fiches du board */}
+                <span className={`priority-tag priority-${ticket.priority}`}>
+                  {PRIORITY_LABELS[ticket.priority]}
+                </span>
+              </td>
+              <td>
+                <time dateTime={ticket.created_at}>
+                  {formatDate(ticket.created_at)}
+                </time>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }

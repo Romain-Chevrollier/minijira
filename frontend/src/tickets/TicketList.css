@@ -1,3 +1,16 @@
+/*
+ * La liste est une grande fiche posée sur le bureau : papier, encre, ligne rouge sous
+ * l'en-tête, lignes bleues entre les tickets. Le papier est le même dans les deux thèmes.
+ * La feuille défile horizontalement si l'écran est trop étroit pour le tableau.
+ */
+.ticket-list-sheet {
+  overflow-x: auto;
+  border-radius: 3px;
+  background: var(--paper);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.3), 0 8px 18px rgb(0 0 0 / 0.22);
+  color: var(--ink);
+}
+
 .ticket-list {
   width: 100%;
   border-collapse: collapse;
@@ -5,15 +18,41 @@
 
 .ticket-list th,
 .ticket-list td {
-  padding: 10px 12px;
+  padding: 11px 16px;
   text-align: left;
-  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
 }
 
 .ticket-list th {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text-muted);
+  border-bottom: 2px solid var(--rule-red);
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ticket-list td {
+  border-bottom: 1px solid var(--rule-blue);
+}
+
+.ticket-list tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Survol : la ligne est passée au surligneur jaune */
+.ticket-list tbody tr:hover {
+  background: var(--paper-highlight);
+}
+
+/* Focus clavier (sur le lien du titre) : surlignée et entourée, pour bien voir où l'on est */
+.ticket-list tbody tr:has(a:focus-visible) {
+  background: var(--paper-highlight);
+  outline: 2px solid var(--paper-accent);
+  outline-offset: -2px;
+}
+
+.ticket-list .ticket-key {
+  color: var(--ink-muted);
 }
 
 .ticket-list-title {
@@ -21,60 +60,63 @@
 }
 
 .ticket-list-title a {
-  color: var(--text);
-  font-weight: 500;
+  color: var(--ink);
+  font-weight: 600;
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
 .ticket-list-title a:hover {
-  color: var(--accent);
   text-decoration: underline;
 }
 
+/* Le contour est déjà sur la ligne entière */
 .ticket-list-title a:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 2px;
+  outline: none;
+  text-decoration: underline;
+}
+
+/* Tickets terminés : encre grisée, comme les fiches de la colonne Terminé */
+.ticket-list tr[data-status='done'] .ticket-list-title a {
+  color: var(--ink-faded);
+  font-weight: 500;
 }
 
 .ticket-list td:not(.ticket-list-title) {
   white-space: nowrap;
 }
 
-.badge {
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 500;
+.ticket-list time {
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
 }
 
-/* Statut */
-.badge-status-todo {
-  background: var(--neutral-bg);
-  color: var(--neutral-text);
-}
-.badge-status-in_progress {
-  background: var(--info-bg);
-  color: var(--info-text);
-}
-.badge-status-done {
-  background: var(--success-bg);
-  color: var(--success-text);
+/* Statut : le libellé, précédé d'une pastille (vide à faire, bleue en cours, verte terminé) */
+.ticket-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
 }
 
-/* Priorité */
-.badge-priority-low {
-  background: var(--neutral-bg);
-  color: var(--neutral-text);
+.ticket-status::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-sizing: border-box;
 }
-.badge-priority-medium {
-  background: var(--warning-bg);
-  color: var(--warning-text);
+
+.ticket-status-todo::before {
+  border: 1.5px solid var(--ink-muted);
 }
-.badge-priority-high {
-  background: var(--danger-bg);
-  color: var(--danger-text);
+
+.ticket-status-in_progress::before {
+  background: var(--status-in-progress);
+}
+
+.ticket-status-done::before {
+  background: var(--status-done);
 }
 
 .ticket-list-error {
