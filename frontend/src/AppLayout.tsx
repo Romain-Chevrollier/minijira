@@ -23,35 +23,40 @@ export function AppLayout() {
 
   return (
     <main>
-      <header className="page-header">
-        <h1>MiniJira</h1>
-        {!isCreating && (
-          <button
-            type="button"
-            className="button-primary"
-            onClick={() => setIsCreating(true)}
-          >
-            Nouveau ticket
-          </button>
-        )}
+      {/* Une seule ligne : titre et onglets à gauche, filtre et création à droite */}
+      <header className="app-header">
+        <div className="app-header-start">
+          <h1 className="app-title">MiniJira</h1>
+          {/* De vrais liens : chaque vue a son adresse (Précédent, nouvel onglet…) */}
+          <nav className="view-tabs" aria-label="Vues">
+            <ViewTab to={{ pathname: '/', search: filterSearch }} isActive={!isListView && !isProjectsView}>
+              Board
+            </ViewTab>
+            <ViewTab to={{ pathname: '/liste', search: filterSearch }} isActive={isListView}>
+              Liste
+            </ViewTab>
+            {/* L'écran Projets ne filtre rien : le filtre n'y est pas emporté */}
+            <ViewTab to="/projets" isActive={isProjectsView}>
+              Projets
+            </ViewTab>
+          </nav>
+        </div>
+        <div className="app-header-end">
+          {!isProjectsView && <ProjectFilter />}
+          {!isCreating && (
+            <button
+              type="button"
+              className="button-primary button-new-ticket"
+              onClick={() => setIsCreating(true)}
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+              </svg>
+              Nouveau ticket
+            </button>
+          )}
+        </div>
       </header>
-
-      {/* De vrais liens : chaque vue a son adresse (Précédent, nouvel onglet…) */}
-      <div className="view-bar">
-        <nav className="view-tabs" aria-label="Vues">
-          <ViewTab to={{ pathname: '/', search: filterSearch }} isActive={!isListView && !isProjectsView}>
-            Board
-          </ViewTab>
-          <ViewTab to={{ pathname: '/liste', search: filterSearch }} isActive={isListView}>
-            Liste
-          </ViewTab>
-          {/* L'écran Projets ne filtre rien : le filtre n'y est pas emporté */}
-          <ViewTab to="/projets" isActive={isProjectsView}>
-            Projets
-          </ViewTab>
-        </nav>
-        {!isProjectsView && <ProjectFilter />}
-      </div>
 
       {isCreating && (
         <TicketCreateForm

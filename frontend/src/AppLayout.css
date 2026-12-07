@@ -1,53 +1,45 @@
-/* Onglets à gauche, filtre par projet à droite, sur la même ligne */
-.view-bar {
+/* Titre et onglets à gauche, filtre et création à droite ; passe à la ligne si l'écran est étroit */
+.app-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
-  margin: 8px 0 24px;
-  border-bottom: 1px solid var(--border);
+  gap: 16px 32px;
+  margin-bottom: 28px;
+}
+
+.app-header-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 40px;
+}
+
+.app-header-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.app-title {
+  margin: 0;
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .view-tabs {
   display: flex;
-  gap: 4px;
-}
-
-.project-filter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-bottom: 6px;
-  font-size: 0.9rem;
-}
-
-.project-filter label {
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
-.project-filter select {
-  padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-}
-
-.project-filter select:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  gap: 24px;
 }
 
 .view-tab {
-  /* Le soulignement de l'onglet actif recouvre la bordure du bas */
-  margin-bottom: -1px;
-  padding: 8px 14px;
-  border-bottom: 2px solid transparent;
+  padding: 10px 0 7px;
+  border-bottom: 3px solid transparent;
   color: var(--text-muted);
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -55,6 +47,7 @@
   color: var(--text);
 }
 
+/* Onglet actif : texte plein et soulignement d'accent */
 .view-tab[aria-current='page'] {
   border-bottom-color: var(--accent);
   color: var(--text);
@@ -62,6 +55,43 @@
 
 .view-tab:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: -2px;
-  border-radius: 6px 6px 0 0;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.project-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+
+.project-filter label {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.project-filter select {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+}
+
+.project-filter select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Bouton de création : plus grand que les autres, c'est l'action principale de l'écran */
+.button-new-ticket {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px;
 }
