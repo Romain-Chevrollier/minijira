@@ -1,7 +1,7 @@
 .board {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: 24px;
   align-items: start;
 }
 
@@ -12,43 +12,47 @@
   }
 }
 
+/* Une colonne : une zone à peine marquée du bureau, où l'on pose les fiches */
 .board-column {
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--button-bg);
+  min-height: 320px;
+  padding: 16px 14px 20px;
+  border-radius: 10px;
+  background: var(--column-bg);
 }
 
-/* Colonne survolée pendant un glissement */
+/* Colonne survolée pendant un glissement : zone plus nette et contour pointillé */
 .board-column-over {
-  border-color: var(--accent);
-  background: var(--info-bg);
+  background: var(--column-over-bg);
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
 }
 
 .board-column-header {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 4px 16px;
 }
 
 .board-column-header h2 {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 1.3rem;
+  font-weight: 700;
 }
 
 .board-column-count {
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--neutral-bg);
-  color: var(--neutral-text);
-  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-size: 0.95rem;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
+/* Colonne vide : l'emplacement d'une fiche, en pointillé */
 .board-column-empty {
   margin: 0;
-  padding: 16px 0;
+  padding: 20px 0;
+  border: 1px dashed var(--border);
+  border-radius: 3px;
   font-size: 0.9rem;
   text-align: center;
 }
@@ -56,21 +60,34 @@
 .board-column-cards {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/*
+ * Fiche bristol : en-tête (clé à gauche, priorité à droite) au-dessus d'une ligne rouge,
+ * puis le titre écrit sur des lignes bleues de 24 px.
+ * L'ordre du HTML reste clé, titre, priorité (ordre de lecture) : la grille place la
+ * priorité en haut à droite.
+ */
 .ticket-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text);
+  --card-paper: var(--paper);
+  --card-ink: var(--ink);
+  --card-ink-muted: var(--ink-muted);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  padding: 0 16px 14px;
+  border-radius: 3px;
+  background:
+    linear-gradient(to bottom, var(--card-paper) 0 32px, var(--rule-red) 32px 34px, transparent 34px),
+    repeating-linear-gradient(to bottom, transparent 0 23px, var(--rule-blue) 23px 24px) 0 34px,
+    var(--card-paper);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.3), 0 8px 18px rgb(0 0 0 / 0.22);
+  color: var(--card-ink);
   text-decoration: none;
   cursor: grab;
   /* Sur écran tactile : pas de sélection de texte ni de menu du lien pendant l'appui long */
@@ -78,75 +95,99 @@
   -webkit-touch-callout: none;
 }
 
+/* Fiches de la colonne Terminé : papier un peu transparent (le bureau transparaît),
+   encre grisée ; le texte reste net et lisible */
+.board-column[data-status='done'] .ticket-card {
+  --card-paper: color-mix(in srgb, var(--paper) 82%, var(--bg));
+  --card-ink: var(--ink-faded);
+  --card-ink-muted: var(--ink-faded);
+}
+
 /* Carte d'origine pendant qu'on la glisse : estompée */
 .ticket-card-dragging {
   opacity: 0.4;
 }
 
-/* Copie qui suit le pointeur */
+/* Copie qui suit le pointeur : la fiche est soulevée du bureau */
 .ticket-card-preview {
-  border-color: var(--accent);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.3), 0 18px 32px rgb(0 0 0 / 0.35);
+  transform: rotate(-1.5deg);
   cursor: grabbing;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .ticket-card-preview {
+    transform: none;
+  }
+}
+
 .ticket-card:hover {
-  border-color: var(--accent);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.3), 0 12px 24px rgb(0 0 0 / 0.3);
 }
 
 .ticket-card:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
-/* La clé, collée au titre en dessous */
+/* En-tête de la fiche, au-dessus de la ligne rouge */
 .ticket-card .ticket-key {
-  margin-bottom: -6px;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  line-height: 32px;
+  color: var(--card-ink-muted);
 }
 
-.ticket-card-title {
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-
+/* Le conteneur s'efface : priorité et responsable se placent directement dans la grille */
 .ticket-card-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
-  font-size: 0.8rem;
-  color: var(--text-muted);
+  display: contents;
 }
 
-/* Pastille de couleur devant le libellé de priorité */
 .ticket-card-priority {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.ticket-card-priority::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.priority-low {
-  color: var(--neutral-text);
-}
-
-.priority-medium {
-  color: var(--warning-text);
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  justify-self: end;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
 .priority-high {
-  color: var(--danger-text);
+  background: var(--priority-high);
+  color: var(--priority-high-text);
+}
+
+.priority-medium {
+  background: var(--priority-medium);
+  color: var(--priority-medium-text);
+}
+
+/* Basse : un simple contour, la fiche reste calme */
+.priority-low {
+  padding: 1px 7px;
+  border: 1px solid var(--card-ink-muted);
+  color: var(--card-ink-muted);
+}
+
+/* Titre écrit sur les lignes bleues (même hauteur de ligne : 24 px) */
+.ticket-card-title {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 24px;
+  overflow-wrap: anywhere;
 }
 
 .ticket-card-assignee {
+  grid-column: 1 / -1;
+  font-size: 0.85rem;
+  line-height: 24px;
+  color: var(--card-ink-muted);
   overflow-wrap: anywhere;
 }
 
