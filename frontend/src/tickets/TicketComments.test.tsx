@@ -1,0 +1,220 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+
+import type { Comment } from '../api/comments'
+import type { Ticket } from '../api/tickets'
+import App from '../App'
+import { persoKey, PROJECTS } from '../test/fixtures'
+import { jsonResponse, renderWithQueryClient } from '../test/render'
+import { mockServer } from '../test/server'
+
+const ticket: Ticket = {
+  id: 1,
+  ...persoKey(1),
+  title: 'Mon ticket',
+  description: null,
+  priority: 'low',
+  assignee: null,
+  status: 'todo',
+  created_at: '2026-11-02T12:00:00Z',
+}
+
+/** Commentaire du ticket, écrit à cette date en heure locale. */
+function comment(id: number, body: string, date: Date): Comment {
+  return { id, ticket_id: ticket.id, body, created_at: date.toISOString(), updated_at: null }
+}
+
+const QUESTION = 'Abandonner le commentaire'
+
+/** Ouvre le ticket depuis la liste, comme un utilisateur. */
+async function openTicket(comments: Comment[] = []) {
+  const user = userEvent.setup()
+  const server = mockServer([ticket], PROJECTS, comments)
+  const { router } = renderWithQueryClient(<App />, { route: '/liste' })
+  await user.click(await screen.findByRole('link', { name: ticket.title }))
+  const dialog = await screen.findByRole('dialog', { name: ticket.title })
+  const textarea = within(dialog).getByRole('textbox', { name: 'Nouveau commentaire' })
+  const addButton = within(dialog).getByRole('button', { name: 'Ajouter' })
+  return { user, server, router, dialog, textarea, addButton }
+}
+
+/** Fait échouer (erreur 500) la prochaine requête vers les commentaires avec cette méthode. */
+function failNextCommentRequest(server: ReturnType<typeof mockServer>, method: string) {
+  const answer = server.fetchMock.getMockImplementation()!
+  let hasFailed = false
+  server.fetchMock.mockImplementation(async (input, init) => {
+    const isTarget = String(input).endsWith('/comments') && (init?.method ?? 'GET') === method
+    if (isTarget && !hasFailed) {
+      hasFailed = true
+      return jsonResponse({ detail: 'Erreur interne' }, 500)
+    }
+    return answer(input, init)
+  })
+}
+
+/** Textes des commentaires affichés, dans l'ordre. */
+async function shownBodies(dialog: HTMLElement) {
+  const list = await within(dialog).findByRole('list', { name: 'Commentaires du ticket' })
+  return within(list)
+    .getAllByRole('listitem')
+    .map((item) => item.querySelector('.comment-body')?.textContent)
+}
+
+const path = (router: { state: { location: { pathname: string } } }) =>
+  router.state.location.pathname
+
+describe('Commentaires dans la popup', () => {
+  it('affiche les commentaires du plus récent au plus ancien, avec date et heure', async () => {
+    const { dialog } = await openTicket([
+      comment(1, 'Le plus ancien', new Date(2026, 11, 1, 9, 30)),
+      comment(2, 'Le plus récent', new Date(2026, 11, 2, 14, 5)),
+    ])
+
+    expect(await shownBodies(dialog)).toEqual(['Le plus récent', 'Le plus ancien'])
+    expect(within(dialog).getByText('02/12/2026 à 14:05')).toBeInTheDocument()
+    expect(within(dialog).getByText('01/12/2026 à 09:30')).toBeInTheDocument()
+  })
+
+  it('garde les retours à la ligne du texte', async () => {
+    const { dialog } = await openTicket([
+      comment(1, 'Ligne 1\nLigne 2', new Date(2026, 11, 1, 9, 30)),
+    ])
+
+    expect(await shownBodies(dialog)).toEqual(['Ligne 1\nLigne 2'])
+  })
+
+  it('indique quand le ticket n’a encore aucun commentaire', async () => {
+    const { dialog } = await openTicket()
+
+    expect(await within(dialog).findByText("Aucun commentaire pour l'instant.")).toBeInTheDocument()
+  })
+
+  it('ajoute un commentaire en haut de la liste et vide le champ', async () => {
+    const { user, server, dialog, textarea, addButton } = await openTicket([
+      comment(1, 'Ancien', new Date(2026, 11, 1, 9, 30)),
+    ])
+    await shownBodies(dialog)
+
+    await user.type(textarea, '  Nouveau{Enter}suite  ')
+    await user.click(addButton)
+
+    await waitFor(async () => expect(await shownBodies(dialog)).toEqual(['Nouveau\nsuite', 'Ancien']))
+    expect(textarea).toHaveValue('')
+    // Espaces de début et de fin retirés avant l'envoi, retour à la ligne gardé
+    expect(server.bodiesSent('POST')).toEqual([{ body: 'Nouveau\nsuite' }])
+  })
+
+  it('grise « Ajouter » tant que le texte est vide ou fait d’espaces', async () => {
+    const { user, textarea, addButton } = await openTicket()
+    expect(addButton).toBeDisabled()
+
+    await user.type(textarea, '   ')
+    expect(addButton).toBeDisabled()
+
+    await user.type(textarea, 'x')
+    expect(addButton).toBeEnabled()
+  })
+
+  it('garde le texte et affiche un message si l’ajout échoue', async () => {
+    const { user, server, dialog, textarea, addButton } = await openTicket()
+    await user.type(textarea, 'Mon commentaire')
+    failNextCommentRequest(server, 'POST')
+
+    await user.click(addButton)
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      "Le commentaire n'a pas pu être ajouté. Le serveur ne répond pas.",
+    )
+    expect(textarea).toHaveValue('Mon commentaire')
+  })
+
+  it('propose de réessayer si les commentaires ne se chargent pas', async () => {
+    const user = userEvent.setup()
+    const server = mockServer([ticket], PROJECTS, [
+      comment(1, 'Enfin chargé', new Date(2026, 11, 1, 9, 30)),
+    ])
+    renderWithQueryClient(<App />, { route: '/liste' })
+    await screen.findByRole('link', { name: ticket.title })
+    failNextCommentRequest(server, 'GET')
+    await user.click(screen.getByRole('link', { name: ticket.title }))
+    const dialog = await screen.findByRole('dialog', { name: ticket.title })
+
+    const alert = await within(dialog).findByRole('alert')
+    expect(alert).toHaveTextContent('Impossible de charger les commentaires.')
+    await user.click(within(alert).getByRole('button', { name: 'Réessayer' }))
+
+    expect(await shownBodies(dialog)).toEqual(['Enfin chargé'])
+  })
+})
+
+describe('Fermer la popup avec un commentaire en cours', () => {
+  it('✕ demande confirmation, avec le focus sur « Continuer le commentaire »', async () => {
+    const { user, router, dialog, textarea } = await openTicket()
+    await user.type(textarea, 'Pas fini')
+
+    await user.click(within(dialog).getByRole('button', { name: 'Fermer' }))
+
+    expect(screen.getByRole('group', { name: QUESTION })).toHaveTextContent(
+      'Abandonner ton commentaire ?',
+    )
+    expect(screen.getByRole('button', { name: 'Continuer le commentaire' })).toHaveFocus()
+    expect(path(router)).toBe('/liste/tickets/1')
+  })
+
+  it('« Continuer le commentaire » garde le texte et rend le focus au champ', async () => {
+    const { user, router, textarea } = await openTicket()
+    await user.type(textarea, 'Pas fini')
+    await user.keyboard('{Escape}')
+
+    await user.click(screen.getByRole('button', { name: 'Continuer le commentaire' }))
+
+    expect(screen.queryByRole('group', { name: QUESTION })).not.toBeInTheDocument()
+    expect(textarea).toHaveValue('Pas fini')
+    expect(textarea).toHaveFocus()
+    expect(path(router)).toBe('/liste/tickets/1')
+  })
+
+  it('Échap sur la question revient au commentaire', async () => {
+    const { user, textarea } = await openTicket()
+    await user.type(textarea, 'Pas fini')
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('group', { name: QUESTION })).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+
+    expect(screen.queryByRole('group', { name: QUESTION })).not.toBeInTheDocument()
+    expect(textarea).toHaveValue('Pas fini')
+  })
+
+  it('« Abandonner » ferme la popup sans rien envoyer', async () => {
+    const { user, server, router, dialog, textarea } = await openTicket()
+    await user.type(textarea, 'Pas fini')
+    await user.click(within(dialog).getByRole('button', { name: 'Fermer' }))
+
+    await user.click(screen.getByRole('button', { name: 'Abandonner' }))
+
+    await waitFor(() => expect(path(router)).toBe('/liste'))
+    expect(server.urlsCalled('POST')).toEqual([])
+  })
+
+  it('un texte fait seulement d’espaces ne demande rien', async () => {
+    const { user, router, dialog, textarea } = await openTicket()
+    await user.type(textarea, '   ')
+
+    await user.click(within(dialog).getByRole('button', { name: 'Fermer' }))
+
+    await waitFor(() => expect(path(router)).toBe('/liste'))
+  })
+
+  it('supprimer le ticket ne redemande pas d’abandonner le commentaire', async () => {
+    const { user, router, dialog, textarea } = await openTicket()
+    await user.type(textarea, 'Pas fini')
+
+    await user.click(within(dialog).getByRole('button', { name: 'Supprimer' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Oui, supprimer' }))
+
+    await waitFor(() => expect(path(router)).toBe('/liste'))
+    expect(screen.queryByRole('group', { name: QUESTION })).not.toBeInTheDocument()
+  })
+})

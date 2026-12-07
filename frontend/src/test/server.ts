@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
 
+import type { Comment } from '../api/comments'
 import type { Project } from '../api/projects'
 import type { Ticket, TicketCreatePayload, TicketUpdate } from '../api/tickets'
 import { PROJECTS } from './fixtures'
@@ -8,12 +9,18 @@ import { jsonResponse } from './render'
 /**
  * Faux serveur pour les tests : remplace fetch et garde projets et tickets en mémoire.
  * Répond comme l'API, avec les mêmes refus, à GET/POST /api/projects,
- * PATCH/DELETE /api/projects/:id, GET/POST /api/tickets et GET/PATCH/DELETE
- * /api/tickets/:id (PATCH avec project_id : déplacement).
+ * PATCH/DELETE /api/projects/:id, GET/POST /api/tickets, GET/PATCH/DELETE
+ * /api/tickets/:id (PATCH avec project_id : déplacement) et GET/POST
+ * /api/tickets/:id/comments.
  */
-export function mockServer(initialTickets: Ticket[] = [], initialProjects: Project[] = PROJECTS) {
+export function mockServer(
+  initialTickets: Ticket[] = [],
+  initialProjects: Project[] = PROJECTS,
+  initialComments: Comment[] = [],
+) {
   let tickets = initialTickets.map((ticket) => ({ ...ticket }))
   let projects = initialProjects.map((project) => ({ ...project }))
+  let comments = initialComments.map((comment) => ({ ...comment }))
 
   /** Projets avec leur nombre de tickets du moment, comme GET /api/projects. */
   const projectsWithCounts = () =>
@@ -99,6 +106,33 @@ export function mockServer(initialTickets: Ticket[] = [], initialProjects: Proje
       return jsonResponse(tickets)
     }
 
+    const commentsMatch = /^\/api\/tickets\/(\d+)\/comments$/.exec(url)
+    if (commentsMatch) {
+      const ticketId = Number(commentsMatch[1])
+      if (!tickets.some((t) => t.id === ticketId)) {
+        return jsonResponse({ detail: 'Ticket introuvable' }, 404)
+      }
+      if (method === 'POST') {
+        const body = (JSON.parse(String(init?.body)) as { body: string }).body.trim()
+        if (body === '') {
+          return jsonResponse({ detail: [{ msg: 'texte vide' }] }, 422)
+        }
+        const comment: Comment = {
+          id: Math.max(0, ...comments.map((c) => c.id)) + 1,
+          ticket_id: ticketId,
+          body,
+          created_at: '2026-12-07T12:00:00Z',
+          updated_at: null,
+        }
+        comments = [...comments, comment]
+        return jsonResponse(comment, 201)
+      }
+      // Du plus récent au plus ancien, comme l'API
+      return jsonResponse(
+        comments.filter((c) => c.ticket_id === ticketId).sort((a, b) => b.id - a.id),
+      )
+    }
+
     const match = /^\/api\/tickets\/(\d+)$/.exec(url)
     const ticket = match && tickets.find((t) => t.id === Number(match[1]))
     if (!ticket) {
@@ -106,6 +140,8 @@ export function mockServer(initialTickets: Ticket[] = [], initialProjects: Proje
     }
     if (method === 'DELETE') {
       tickets = tickets.filter((t) => t.id !== ticket.id)
+      // Les commentaires partent avec leur ticket
+      comments = comments.filter((c) => c.ticket_id !== ticket.id)
       return new Response(null, { status: 204 })
     }
     if (method === 'PATCH') {
