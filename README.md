@@ -3,6 +3,19 @@
 Application de gestion de tickets inspirée de Jira, développée pour pratiquer
 un workflow d'équipe (issues, branches, pull requests, CI, code review).
 
+## Fonctionnalités
+
+- **Tickets** : titre, description, priorité, personne assignée et statut ; création, modification
+  et suppression depuis une popup.
+- **Board Kanban** (À faire, En cours, Terminé) : glisser une carte change son statut. Une vue
+  **Liste** montre aussi tous les tickets.
+- **Projets** : chaque ticket appartient à un projet et a une clé comme `PERSO-12`. Filtre par
+  projet sur le board et la liste, gestion des projets, déplacement d'un ticket vers un autre projet.
+- **Commentaires** : écrire, modifier et supprimer des commentaires sur un ticket, le plus récent
+  en haut.
+- **Sauvegarde et restauration** en une commande.
+- Tout tourne sur votre ordinateur, sans compte : une seule commande Docker suffit.
+
 ## Lancer MiniJira
 
 Seul prérequis : [Docker](https://docs.docker.com/get-docker/) avec Docker Compose (Docker Desktop sous Windows et macOS).
@@ -47,7 +60,8 @@ docker compose run --rm restore                    # lister les sauvegardes
 docker compose run --rm restore backups/<fichier>  # restaurer une sauvegarde
 ```
 
-- **Sauvegarder** crée un fichier daté, par exemple `backups/minijira-2026-11-25-143000.dump`. Le
+- **Sauvegarder** copie toute la base (projets, tickets et commentaires) dans un fichier daté, par
+  exemple `backups/minijira-2026-11-25-143000.dump`. Le
   dossier `backups/` est sur votre ordinateur, ignoré par Git : il survit à `docker compose down -v`.
   Si la sauvegarde échoue, un message l'indique et aucun fichier `.dump` n'est créé.
 - **Restaurer** remplace tous les tickets actuels par ceux du fichier choisi. Dans l'ordre :
@@ -191,4 +205,4 @@ npm run build                          # vérifier les types TypeScript et const
 ```
 
 ## Statut
-🚧 En cours — Sprint 2
+✅ Sprints 1 à 5 terminés : tickets, board Kanban, projets et commentaires. Prochain sprint à définir.
