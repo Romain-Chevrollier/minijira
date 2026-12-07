@@ -1,72 +1,75 @@
+/*
+ * Piste A « fiches sur le bureau ».
+ * Chaque couleur s'écrit light-dark(thème clair, thème sombre) : le navigateur prend
+ * l'une ou l'autre selon color-scheme (aujourd'hui le réglage de Windows ; forcer un
+ * thème plus tard = changer color-scheme sur <html>).
+ */
 :root {
-  --text: #1f2328;
-  --text-muted: #59636e;
-  --bg: #ffffff;
-  --border: #d1d9e0;
-  --accent: #0969da;
-  --accent-hover: #0757b8;
-  --accent-text: #ffffff;
-  --link: #0969da;
-  --button-bg: #f6f8fa;
-  --button-hover: #eaeef2;
-
-  --neutral-bg: #eff2f5;
-  --neutral-text: #424a53;
-  --info-bg: #ddf4ff;
-  --info-text: #0550ae;
-  --success-bg: #dafbe1;
-  --success-text: #116329;
-  --warning-bg: #fff8c5;
-  --warning-text: #7d4e00;
-  --danger-bg: #ffebe9;
-  --danger-text: #a40e26;
-  --danger-solid: #cf222e;
-  --danger-solid-hover: #a40e26;
-
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
   color-scheme: light dark;
+
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-body: 'Hanken Grotesk Variable', system-ui, 'Segoe UI', sans-serif;
+
+  /* Le bureau (fond de page) et ce qui est écrit directement dessus */
+  --bg: light-dark(#dce3e8, #2e3b47);
+  --text: light-dark(#1e2a33, #f4f6f8);
+  --text-muted: light-dark(#4a5866, #a9b7c3);
+  --border: light-dark(#aab6c1, #4a5a68);
+  /* Ce qui est posé sur le bureau (champs, popup…) en attendant le style « fiche » */
+  --surface: light-dark(#f3f6f8, #374653);
+
+  /* Traits d'accent (onglet actif, focus, liens) : ambre foncé sur bureau clair,
+     car le jaune y serait presque invisible ; jaune surligneur sur l'ardoise */
+  --accent: light-dark(#8a5f00, #f4c542);
+  --link: light-dark(#7a5400, #f4c542);
+  /* Fond jaune surligneur des boutons principaux, texte encre dans les deux thèmes */
+  --accent-fill: #f4c542;
+  --accent-fill-hover: light-dark(#e5b32a, #ffd666);
+  --accent-text: #1e2a33;
+  --button-bg: light-dark(#eef2f5, #3a4855);
+  --button-hover: light-dark(#e2e8ed, #455563);
+
+  --neutral-bg: light-dark(#eff2f5, #3a4855);
+  --neutral-text: light-dark(#424a53, #dce3e8);
+  --info-bg: light-dark(#ddf4ff, #0c2d6b);
+  --info-text: light-dark(#0550ae, #79c0ff);
+  --success-bg: light-dark(#dafbe1, #0f3d1f);
+  --success-text: light-dark(#116329, #7ee787);
+  --warning-bg: light-dark(#fff8c5, #3d2e00);
+  --warning-text: light-dark(#7d4e00, #f2cc60);
+  --danger-bg: light-dark(#ffebe9, #4c0d17);
+  --danger-text: light-dark(#a40e26, #ffa198);
+  --danger-solid: light-dark(#cf222e, #da3633);
+  --danger-solid-hover: light-dark(#a40e26, #f85149);
+
+  /* Le papier des fiches bristol : le même dans les deux thèmes */
+  --paper: #fffef9;
+  --ink: #1e2a33;
+  --ink-muted: #5b6b78;
+  --rule-red: #d9544d;
+  --rule-blue: #cfe0ee;
+
+  font-family: var(--font-body);
+  line-height: 1.5;
   color: var(--text);
   background: var(--bg);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #f0f6fc;
-    --text-muted: #9198a1;
-    --bg: #0d1117;
-    --border: #3d444d;
-    --accent: #1f6feb;
-    --accent-hover: #388bfd;
-    --accent-text: #ffffff;
-    /* Plus clair que --accent : lisible sur le fond sombre */
-    --link: #4493f8;
-    --button-bg: #212830;
-    --button-hover: #2a313c;
-
-    --neutral-bg: #262c36;
-    --neutral-text: #d1d7e0;
-    --info-bg: #0c2d6b;
-    --info-text: #79c0ff;
-    --success-bg: #0f3d1f;
-    --success-text: #7ee787;
-    --warning-bg: #3d2e00;
-    --warning-text: #f2cc60;
-    --danger-bg: #4c0d17;
-    --danger-text: #ffa198;
-    --danger-solid: #da3633;
-    --danger-solid-hover: #f85149;
-  }
 }
 
 body {
   margin: 0;
 }
 
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
 main {
-  max-width: 960px;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 32px 16px;
+  padding: 28px 24px 48px;
 }
 
 p {
@@ -111,21 +114,24 @@ a {
 /* Boutons : principal (action importante) et secondaire */
 .button-primary,
 .button-secondary {
+  min-height: 36px;
   padding: 6px 16px;
   border: 1px solid transparent;
   border-radius: 6px;
   font: inherit;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
 }
 
+/* Jaune surligneur, texte encre : la même action principale dans les deux thèmes */
 .button-primary {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--accent-text);
+  font-weight: 700;
 }
 
 .button-primary:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: var(--accent-fill-hover);
 }
 
 .button-secondary {
@@ -144,13 +150,14 @@ a {
 }
 
 .button-danger {
+  min-height: 36px;
   padding: 6px 16px;
   border: 1px solid transparent;
   border-radius: 6px;
   background: var(--danger-solid);
   color: #ffffff;
   font: inherit;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
 }
 
