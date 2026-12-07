@@ -52,6 +52,8 @@ describe('Navigation entre les vues', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'MiniJira' }),
     ).toBeInTheDocument()
+    // Le menu Options est en haut, à côté de « Nouveau ticket »
+    expect(screen.getByRole('button', { name: 'Options' })).toBeInTheDocument()
     expectBoardView()
   })
 

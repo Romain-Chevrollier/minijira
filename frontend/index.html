@@ -5,6 +5,16 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MiniJira</title>
+    <script>
+      // Thème choisi dans Options (src/options/theme.ts), appliqué avant le premier
+      // affichage : la page n'apparaît jamais un instant dans le mauvais thème
+      try {
+        var theme = localStorage.getItem('minijira-theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch (error) {
+        // Stockage refusé par le navigateur : le thème suit Windows
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Link, Outlet, useMatch } from 'react-router'
 import type { To } from 'react-router'
 
+import { OptionsMenu } from './options/OptionsMenu'
 import { ProjectFilter } from './projects/ProjectFilter'
 import { PROJECT_PARAM, useProjectFilter } from './projects/useProjectFilter'
 import { TicketCreateForm } from './tickets/TicketCreateForm'
@@ -55,6 +56,7 @@ export function AppLayout() {
               Nouveau ticket
             </button>
           )}
+          <OptionsMenu />
         </div>
       </header>
 
