@@ -108,7 +108,7 @@ export function TicketDialog() {
   } else if (query.isLoadingError) {
     heading = 'Ticket'
     body = (
-      <div role="alert" className="ticket-dialog-error">
+      <div role="alert" className="notice notice-error">
         <p>Impossible de charger le ticket.</p>
         <button
           type="button"

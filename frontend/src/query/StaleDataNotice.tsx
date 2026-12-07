@@ -13,7 +13,7 @@ interface StaleDataNoticeProps {
  */
 export function StaleDataNotice({ isStale, isRetrying, onRetry }: StaleDataNoticeProps) {
   return (
-    <div className={isStale ? 'stale-notice' : 'visually-hidden'}>
+    <div className={isStale ? 'notice notice-warning stale-notice' : 'visually-hidden'}>
       <p role="status">{isStale && 'Données peut-être pas à jour.'}</p>
       {isStale && (
         <button

@@ -13,12 +13,6 @@
   border-radius: 2px;
 }
 
-/* Formulaire de création : même cadre que « Nouveau ticket » */
-.ticket-form h3 {
-  margin: 0;
-  font-size: 1.05rem;
-}
-
 .project-key-field {
   max-width: 260px;
 }
@@ -29,6 +23,14 @@
   color: var(--text-muted);
 }
 
+/*
+ * Les projets sur une grande fiche (.paper-sheet), comme la liste des tickets : ligne rouge
+ * sous l'en-tête, lignes bleues entre les projets. Défile horizontalement si l'écran est étroit.
+ */
+.project-table-sheet {
+  overflow-x: auto;
+}
+
 .project-table {
   width: 100%;
   border-collapse: collapse;
@@ -36,16 +38,22 @@
 
 .project-table th,
 .project-table td {
-  padding: 10px 12px;
+  padding: 11px 16px;
   text-align: left;
   vertical-align: top;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--rule-blue);
 }
 
 .project-table th {
-  font-size: 0.85rem;
-  font-weight: 600;
+  border-bottom: 2px solid var(--rule-red);
   color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.project-table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 .project-name-cell {
@@ -54,7 +62,7 @@
 
 .project-name {
   display: block;
-  font-weight: 500;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
@@ -83,13 +91,14 @@
   gap: 8px;
 }
 
+/* Même encart que les confirmations de la popup : rosé, marqué d'un trait rouge */
 .project-delete-confirm {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--danger-text);
-  border-radius: 8px;
+  padding: 10px 14px;
+  border-left: 4px solid var(--danger-solid);
+  border-radius: 3px;
   background: var(--danger-bg);
   white-space: normal;
 }
@@ -113,9 +122,9 @@
 
 .project-rename-form input {
   padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
+  border: 1px solid var(--field-border, var(--border));
+  border-radius: 4px;
+  background: var(--field-bg, var(--surface));
   color: var(--text);
   font: inherit;
 }

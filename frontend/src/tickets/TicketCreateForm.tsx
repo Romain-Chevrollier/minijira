@@ -14,7 +14,6 @@ import {
   validateTicketForm,
 } from './ticketForm'
 import type { TicketFormErrors, TicketFormValues } from './ticketForm'
-import './TicketCreateForm.css'
 
 interface TicketCreateFormProps {
   /** Projet proposé (celui du filtre) ; sinon le plus ancien. */
@@ -96,7 +95,7 @@ export function TicketCreateForm({
 
   return (
     <form
-      className="ticket-form ticket-create-form paper-sheet"
+      className="sheet-form paper-sheet"
       aria-label="Nouveau ticket"
       onSubmit={handleSubmit}
       noValidate
