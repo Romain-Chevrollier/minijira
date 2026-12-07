@@ -11,7 +11,7 @@ import { jsonResponse } from './render'
  * Répond comme l'API, avec les mêmes refus, à GET/POST /api/projects,
  * PATCH/DELETE /api/projects/:id, GET/POST /api/tickets, GET/PATCH/DELETE
  * /api/tickets/:id (PATCH avec project_id : déplacement), GET/POST
- * /api/tickets/:id/comments et PATCH /api/comments/:id.
+ * /api/tickets/:id/comments et PATCH/DELETE /api/comments/:id.
  */
 export function mockServer(
   initialTickets: Ticket[] = [],
@@ -138,6 +138,10 @@ export function mockServer(
       const comment = comments.find((c) => c.id === Number(commentMatch[1]))
       if (!comment) {
         return jsonResponse({ detail: 'Commentaire introuvable' }, 404)
+      }
+      if (method === 'DELETE') {
+        comments = comments.filter((c) => c.id !== comment.id)
+        return new Response(null, { status: 204 })
       }
       const body = (JSON.parse(String(init?.body)) as { body: string }).body.trim()
       if (body === '') {

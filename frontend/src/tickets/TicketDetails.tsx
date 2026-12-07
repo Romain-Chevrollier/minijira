@@ -1,10 +1,18 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useState } from 'react'
 
 import { ApiError, deleteTicket } from '../api/tickets'
 import type { Ticket } from '../api/tickets'
 import { formatDate, PRIORITY_LABELS, STATUS_LABELS } from './labels'
+import { commentsQuery } from './commentsQuery'
 import { TicketComments } from './TicketComments'
+
+/** Question de suppression : annonce les commentaires supprimés avec le ticket. */
+function deleteQuestion(commentCount: number): string {
+  if (commentCount === 0) return 'Supprimer définitivement ce ticket ?'
+  const comments = commentCount === 1 ? 'son commentaire' : `ses ${commentCount} commentaires`
+  return `Supprimer définitivement ce ticket et ${comments} ?`
+}
 
 interface TicketDetailsProps {
   ticket: Ticket
@@ -22,6 +30,8 @@ export function TicketDetails({ ticket, onEdit, onDeleted }: TicketDetailsProps)
   const [isDeleted, setIsDeleted] = useState(false)
   const queryClient = useQueryClient()
   const closeAfterDeletion = useEffectEvent(onDeleted)
+  // Mêmes données que la section des commentaires : aucune requête en plus
+  const commentCount = useQuery(commentsQuery(ticket.id)).data?.length ?? 0
 
   // La popup se ferme après l'affichage qui suit la suppression : les commentaires
   // savent alors que le ticket est supprimé et ne retiennent plus la fermeture
@@ -86,7 +96,7 @@ export function TicketDetails({ ticket, onEdit, onDeleted }: TicketDetailsProps)
           role="group"
           aria-label="Confirmer la suppression"
         >
-          <p>Supprimer définitivement ce ticket ?</p>
+          <p>{deleteQuestion(commentCount)}</p>
           <div className="form-actions">
             <button
               type="button"
