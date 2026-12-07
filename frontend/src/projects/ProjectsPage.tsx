@@ -36,7 +36,7 @@ export function ProjectsPage() {
     content = <p role="status">Chargement des projets…</p>
   } else if (isLoadingError) {
     content = (
-      <div role="alert" className="ticket-list-error">
+      <div role="alert" className="notice notice-error">
         <p>Impossible de charger les projets.</p>
         <button
           type="button"
@@ -105,27 +105,29 @@ interface ProjectTableProps {
 function ProjectTable({ projects, onDeleted }: ProjectTableProps) {
   // L'API renvoie les projets du plus ancien au plus récent : on garde son ordre
   return (
-    <table className="project-table" aria-label="Projets">
-      <thead>
-        <tr>
-          <th scope="col">Nom</th>
-          <th scope="col">Clé</th>
-          <th scope="col">Tickets</th>
-          <th scope="col">
-            <span className="visually-hidden">Actions</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {projects.map((project) => (
-          <ProjectRow
-            key={project.id}
-            project={project}
-            isOnlyProject={projects.length === 1}
-            onDeleted={onDeleted}
-          />
-        ))}
-      </tbody>
-    </table>
+    <div className="project-table-sheet paper-sheet">
+      <table className="project-table" aria-label="Projets">
+        <thead>
+          <tr>
+            <th scope="col">Nom</th>
+            <th scope="col">Clé</th>
+            <th scope="col">Tickets</th>
+            <th scope="col">
+              <span className="visually-hidden">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {projects.map((project) => (
+            <ProjectRow
+              key={project.id}
+              project={project}
+              isOnlyProject={projects.length === 1}
+              onDeleted={onDeleted}
+            />
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }

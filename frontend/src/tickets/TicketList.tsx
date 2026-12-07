@@ -28,7 +28,7 @@ export function TicketList() {
   // Écran d'erreur seulement si les tickets n'ont jamais pu être chargés
   if (isLoadingError) {
     return (
-      <div role="alert" className="ticket-list-error">
+      <div role="alert" className="notice notice-error">
         <p>Impossible de charger les tickets.</p>
         <button
           type="button"

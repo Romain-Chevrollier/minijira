@@ -66,7 +66,7 @@ export function Board() {
   // rechargement échoue ensuite (backend arrêté…), le board garde ses cartes
   if (isLoadingError) {
     return (
-      <div role="alert" className="board-error">
+      <div role="alert" className="notice notice-error">
         <p>Impossible de charger les tickets.</p>
         <button
           type="button"
@@ -91,7 +91,7 @@ export function Board() {
         <EmptyProjectMessage name={projectName ?? projectKey} />
       )}
       {moveError && (
-        <div role="alert" className="board-error board-move-error">
+        <div role="alert" className="notice notice-error">
           <p>{moveError}</p>
           <button
             type="button"

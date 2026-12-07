@@ -157,7 +157,7 @@ export function TicketComments({ ticketId, isTicketDeleting = false }: TicketCom
     list = <p role="status">Chargement des commentaires…</p>
   } else if (query.isLoadingError) {
     list = (
-      <div role="alert" className="ticket-dialog-error">
+      <div role="alert" className="notice notice-error">
         <p>Impossible de charger les commentaires.</p>
         <button
           type="button"

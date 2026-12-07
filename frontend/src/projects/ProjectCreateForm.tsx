@@ -74,7 +74,7 @@ export function ProjectCreateForm({ existingKeys, onCreated, onCancel }: Project
       : 'Le serveur ne répond pas. Réessaie dans un instant.'
 
   return (
-    <form className="ticket-form" aria-label="Nouveau projet" onSubmit={handleSubmit} noValidate>
+    <form className="sheet-form paper-sheet" aria-label="Nouveau projet" onSubmit={handleSubmit} noValidate>
       <h3>Nouveau projet</h3>
 
       <div className="field-row">

@@ -86,13 +86,3 @@
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
-
-.ticket-list-error {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.ticket-list-error p {
-  color: var(--danger-text);
-}
