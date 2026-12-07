@@ -43,10 +43,39 @@
   border-radius: 8px;
 }
 
-.ticket-details .comment-meta {
+.comment-header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   margin-bottom: 4px;
+}
+
+.ticket-details .comment-meta {
   font-size: 0.85rem;
   color: var(--text-muted);
+}
+
+/* Petits boutons texte à droite de la date (Modifier) */
+.comment-action {
+  margin-left: auto;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.comment-action:hover {
+  background: var(--button-hover);
+  color: var(--text);
+}
+
+.comment-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 /* Texte simple : retours à la ligne gardés, mots très longs coupés */

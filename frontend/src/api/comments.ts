@@ -31,3 +31,13 @@ export async function createComment(ticketId: number, body: string): Promise<Com
   })
   return readJson<Comment>(response, "à l'ajout du commentaire")
 }
+
+/** Remplace le texte d'un commentaire et renvoie le commentaire à jour (updated_at rempli). */
+export async function updateComment(id: number, body: string): Promise<Comment> {
+  const response = await fetch(`/api/comments/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ body }),
+  })
+  return readJson<Comment>(response, 'à la modification du commentaire')
+}

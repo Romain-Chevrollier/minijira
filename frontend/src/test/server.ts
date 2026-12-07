@@ -10,8 +10,8 @@ import { jsonResponse } from './render'
  * Faux serveur pour les tests : remplace fetch et garde projets et tickets en mémoire.
  * Répond comme l'API, avec les mêmes refus, à GET/POST /api/projects,
  * PATCH/DELETE /api/projects/:id, GET/POST /api/tickets, GET/PATCH/DELETE
- * /api/tickets/:id (PATCH avec project_id : déplacement) et GET/POST
- * /api/tickets/:id/comments.
+ * /api/tickets/:id (PATCH avec project_id : déplacement), GET/POST
+ * /api/tickets/:id/comments et PATCH /api/comments/:id.
  */
 export function mockServer(
   initialTickets: Ticket[] = [],
@@ -131,6 +131,20 @@ export function mockServer(
       return jsonResponse(
         comments.filter((c) => c.ticket_id === ticketId).sort((a, b) => b.id - a.id),
       )
+    }
+
+    const commentMatch = /^\/api\/comments\/(\d+)$/.exec(url)
+    if (commentMatch) {
+      const comment = comments.find((c) => c.id === Number(commentMatch[1]))
+      if (!comment) {
+        return jsonResponse({ detail: 'Commentaire introuvable' }, 404)
+      }
+      const body = (JSON.parse(String(init?.body)) as { body: string }).body.trim()
+      if (body === '') {
+        return jsonResponse({ detail: [{ msg: 'texte vide' }] }, 422)
+      }
+      Object.assign(comment, { body, updated_at: '2026-12-07T13:00:00Z' })
+      return jsonResponse(comment)
     }
 
     const match = /^\/api\/tickets\/(\d+)$/.exec(url)
