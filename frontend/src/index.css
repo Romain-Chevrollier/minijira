@@ -48,6 +48,18 @@
   --ink-muted: #5b6b78;
   --rule-red: #d9544d;
   --rule-blue: #cfe0ee;
+  /* Encre des tickets terminés : grisée mais lisible (contraste ≥ 4,5:1 sur le papier atténué) */
+  --ink-faded: #4a5661;
+
+  /* Priorités : Haute en orange brûlé (texte blanc), Moyenne en jaune surligneur (texte encre) */
+  --priority-high: #c2410c;
+  --priority-high-text: #ffffff;
+  --priority-medium: var(--accent-fill);
+  --priority-medium-text: var(--ink);
+
+  /* Colonnes du board : une zone à peine marquée sur le bureau, plus nette quand on y lâche une fiche */
+  --column-bg: light-dark(rgb(30 42 51 / 0.05), rgb(255 255 255 / 0.045));
+  --column-over-bg: light-dark(rgb(30 42 51 / 0.1), rgb(255 255 255 / 0.1));
 
   font-family: var(--font-body);
   line-height: 1.5;
