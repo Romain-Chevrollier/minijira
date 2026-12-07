@@ -1,8 +1,8 @@
 /*
  * Piste A « fiches sur le bureau ».
  * Chaque couleur s'écrit light-dark(thème clair, thème sombre) : le navigateur prend
- * l'une ou l'autre selon color-scheme (aujourd'hui le réglage de Windows ; forcer un
- * thème plus tard = changer color-scheme sur <html>).
+ * l'une ou l'autre selon color-scheme. Par défaut le réglage de Windows ; le menu Options
+ * peut forcer un thème avec data-theme sur <html> (voir plus bas).
  */
 :root {
   color-scheme: light dark;
@@ -72,6 +72,15 @@
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);
+}
+
+/* Thème forcé dans Options (src/options/theme.ts) ; sans data-theme, il suit Windows */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 body {
