@@ -1,4 +1,4 @@
-import { readJson } from './http'
+import { checkResponse, readJson } from './http'
 
 // Types alignés sur les schémas du backend (backend/app/schemas.py)
 
@@ -40,4 +40,10 @@ export async function updateComment(id: number, body: string): Promise<Comment> 
     body: JSON.stringify({ body }),
   })
   return readJson<Comment>(response, 'à la modification du commentaire')
+}
+
+/** Supprime définitivement un commentaire. L'API ne renvoie aucun contenu (204). */
+export async function deleteComment(id: number): Promise<void> {
+  const response = await fetch(`/api/comments/${id}`, { method: 'DELETE' })
+  await checkResponse(response, 'à la suppression du commentaire')
 }

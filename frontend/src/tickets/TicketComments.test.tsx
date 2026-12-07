@@ -338,3 +338,124 @@ describe('Modifier un commentaire', () => {
     expect(mention).toHaveAttribute('title', 'Modifié le 03/12/2026 à 08:15')
   })
 })
+
+describe('Supprimer un commentaire', () => {
+  const comments = [
+    comment(1, 'Le plus ancien', new Date(2026, 11, 1, 9, 30)),
+    comment(2, 'À supprimer', new Date(2026, 11, 2, 14, 5)),
+  ]
+  const CONFIRM = 'Confirmer la suppression du commentaire'
+
+  /** Ouvre le ticket et clique sur « Supprimer » dans le commentaire « À supprimer ». */
+  async function askDelete(initial = comments) {
+    const opened = await openTicket(initial)
+    const item = (await within(opened.dialog).findByText('À supprimer')).closest('li')!
+    await opened.user.click(within(item).getByRole('button', { name: 'Supprimer' }))
+    return { ...opened, item }
+  }
+
+  it('demande confirmation dans le commentaire, avec le focus sur « Annuler »', async () => {
+    const { dialog, item } = await askDelete()
+
+    const confirm = within(item).getByRole('group', { name: CONFIRM })
+    expect(confirm).toHaveTextContent('Supprimer ce commentaire ?')
+    expect(within(confirm).getByRole('button', { name: 'Annuler' })).toHaveFocus()
+    // Une seule action à la fois : l'autre commentaire n'a plus ses boutons
+    const other = within(dialog).getByText('Le plus ancien').closest('li')!
+    expect(within(other).queryByRole('button', { name: 'Supprimer' })).not.toBeInTheDocument()
+    expect(within(other).queryByRole('button', { name: 'Modifier' })).not.toBeInTheDocument()
+  })
+
+  it('« Annuler » ne supprime rien', async () => {
+    const { user, server, dialog, item } = await askDelete()
+
+    await user.click(within(item).getByRole('button', { name: 'Annuler' }))
+
+    expect(within(item).queryByRole('group', { name: CONFIRM })).not.toBeInTheDocument()
+    expect(await shownBodies(dialog)).toEqual(['À supprimer', 'Le plus ancien'])
+    expect(server.urlsCalled('DELETE')).toEqual([])
+  })
+
+  it('« Oui, supprimer » retire le commentaire de la liste', async () => {
+    const { user, server, dialog, item } = await askDelete()
+
+    await user.click(within(item).getByRole('button', { name: 'Oui, supprimer' }))
+
+    await waitFor(async () => expect(await shownBodies(dialog)).toEqual(['Le plus ancien']))
+    expect(server.urlsCalled('DELETE')).toEqual(['/api/comments/2'])
+  })
+
+  it('supprimer le dernier commentaire réaffiche « Aucun commentaire »', async () => {
+    const { user, dialog, item } = await askDelete([comments[1]])
+
+    await user.click(within(item).getByRole('button', { name: 'Oui, supprimer' }))
+
+    expect(await within(dialog).findByText("Aucun commentaire pour l'instant.")).toBeInTheDocument()
+  })
+
+  it('affiche un message si la suppression échoue, le commentaire reste', async () => {
+    const { user, server, dialog, item } = await askDelete()
+    failNextCommentRequest(server, 'DELETE', '/api/comments/')
+
+    await user.click(within(item).getByRole('button', { name: 'Oui, supprimer' }))
+
+    expect(await within(item).findByRole('alert')).toHaveTextContent(
+      "Le commentaire n'a pas pu être supprimé. Le serveur ne répond pas.",
+    )
+    expect(await shownBodies(dialog)).toEqual(['À supprimer', 'Le plus ancien'])
+  })
+
+  it('un commentaire déjà supprimé disparaît sans message d’erreur', async () => {
+    const { user, server, dialog, item } = await askDelete()
+    // Supprimé ailleurs entre-temps : l'API répondra 404
+    await server.fetchMock('/api/comments/2', { method: 'DELETE' })
+
+    await user.click(within(item).getByRole('button', { name: 'Oui, supprimer' }))
+
+    await waitFor(async () => expect(await shownBodies(dialog)).toEqual(['Le plus ancien']))
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('« Supprimer » est masqué pendant la modification d’un autre commentaire', async () => {
+    const { user, dialog } = await openTicket(comments)
+    const editedItem = (await within(dialog).findByText('Le plus ancien')).closest('li')!
+    await user.click(within(editedItem).getByRole('button', { name: 'Modifier' }))
+
+    const other = within(dialog).getByText('À supprimer').closest('li')!
+    expect(within(other).queryByRole('button', { name: 'Supprimer' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Supprimer un ticket qui a des commentaires', () => {
+  /** Ouvre le ticket avec ces commentaires et demande sa suppression. */
+  async function askTicketDelete(initial: Comment[]) {
+    const { user, dialog } = await openTicket(initial)
+    if (initial.length > 0) await within(dialog).findByText(initial[0].body)
+    else await within(dialog).findByText("Aucun commentaire pour l'instant.")
+    const ticketActions = dialog.querySelector('.details-actions') as HTMLElement
+    await user.click(within(ticketActions).getByRole('button', { name: 'Supprimer' }))
+    return within(dialog).getByRole('group', { name: 'Confirmer la suppression' })
+  }
+
+  it('annonce le nombre de commentaires supprimés avec le ticket', async () => {
+    const confirm = await askTicketDelete([
+      comment(1, 'Un', new Date(2026, 11, 1, 9, 30)),
+      comment(2, 'Deux', new Date(2026, 11, 2, 9, 30)),
+      comment(3, 'Trois', new Date(2026, 11, 3, 9, 30)),
+    ])
+
+    expect(confirm).toHaveTextContent('Supprimer définitivement ce ticket et ses 3 commentaires ?')
+  })
+
+  it('accorde la question avec un seul commentaire', async () => {
+    const confirm = await askTicketDelete([comment(1, 'Un', new Date(2026, 11, 1, 9, 30))])
+
+    expect(confirm).toHaveTextContent('Supprimer définitivement ce ticket et son commentaire ?')
+  })
+
+  it('garde la question habituelle sans commentaire', async () => {
+    const confirm = await askTicketDelete([])
+
+    expect(confirm).toHaveTextContent('Supprimer définitivement ce ticket ?')
+  })
+})

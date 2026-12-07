@@ -2,10 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 
-import { COMMENT_MAX_LENGTH, createComment, fetchComments, updateComment } from '../api/comments'
+import { COMMENT_MAX_LENGTH, createComment, deleteComment, updateComment } from '../api/comments'
 import type { Comment } from '../api/comments'
 import { ApiError } from '../api/tickets'
 import { CommentItem } from './CommentItem'
+import { commentsQuery } from './commentsQuery'
 import { LeaveConfirm } from './LeaveConfirm'
 import { useConfirmLeave } from './useConfirmLeave'
 import './TicketComments.css'
@@ -46,14 +47,14 @@ function leaveQuestion(hasDraft: boolean, hasEdit: boolean): string {
  * Fermer la popup avec un texte non enregistré demande confirmation.
  */
 export function TicketComments({ ticketId, isTicketDeleting = false }: TicketCommentsProps) {
-  // Rangés sous le ticket : recharger ['tickets'] recharge aussi ses commentaires
-  const queryKey = ['tickets', ticketId, 'comments']
+  const { queryKey } = commentsQuery(ticketId)
   const queryClient = useQueryClient()
   const headingId = useId()
   const [draft, setDraft] = useState('')
   const [editing, setEditing] = useState<Editing | null>(null)
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
 
-  const query = useQuery({ queryKey, queryFn: () => fetchComments(ticketId) })
+  const query = useQuery(commentsQuery(ticketId))
 
   const mutation = useMutation({
     mutationFn: (body: string) => createComment(ticketId, body),
@@ -76,6 +77,36 @@ export function TicketComments({ ticketId, isTicketDeleting = false }: TicketCom
       await queryClient.invalidateQueries({ queryKey, exact: true })
     },
   })
+
+  const removal = useMutation({
+    mutationFn: async (id: number) => {
+      try {
+        await deleteComment(id)
+      } catch (error) {
+        // Déjà supprimé entre-temps (404) : le but est atteint, pas d'erreur à afficher
+        if (error instanceof ApiError && error.status === 404) return
+        throw error
+      }
+    },
+    onSuccess: async (_, id) => {
+      setConfirmDeleteId(null)
+      // Retire le commentaire tout de suite, puis recharge la liste depuis l'API
+      queryClient.setQueryData<Comment[]>(queryKey, (comments) =>
+        comments?.filter((c) => c.id !== id),
+      )
+      await queryClient.invalidateQueries({ queryKey, exact: true })
+    },
+  })
+
+  function askDelete(id: number) {
+    removal.reset()
+    setConfirmDeleteId(id)
+  }
+
+  function cancelDelete() {
+    removal.reset()
+    setConfirmDeleteId(null)
+  }
 
   const text = draft.trim()
   const editText = editing?.text.trim() ?? ''
@@ -150,7 +181,7 @@ export function TicketComments({ ticketId, isTicketDeleting = false }: TicketCom
               key={comment.id}
               comment={comment}
               editText={isEditing ? editing.text : null}
-              canEdit={editing === null}
+              showActions={editing === null && confirmDeleteId === null}
               isSaving={isEditing && update.isPending}
               saveError={
                 isEditing && update.isError
@@ -161,6 +192,12 @@ export function TicketComments({ ticketId, isTicketDeleting = false }: TicketCom
               onEditTextChange={(value) => setEditing({ comment, text: value })}
               onCancel={cancelEdit}
               onSave={saveEdit}
+              isConfirmingDelete={confirmDeleteId === comment.id}
+              isDeleting={removal.isPending && removal.variables === comment.id}
+              deleteFailed={removal.isError && removal.variables === comment.id}
+              onAskDelete={() => askDelete(comment.id)}
+              onCancelDelete={cancelDelete}
+              onConfirmDelete={() => removal.mutate(comment.id)}
             />
           )
         })}

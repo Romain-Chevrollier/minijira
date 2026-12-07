@@ -55,9 +55,14 @@
   color: var(--text-muted);
 }
 
-/* Petits boutons texte à droite de la date (Modifier) */
-.comment-action {
+/* Petits boutons texte à droite de la date (Modifier, Supprimer) */
+.comment-actions {
+  display: flex;
+  gap: 4px;
   margin-left: auto;
+}
+
+.comment-action {
   padding: 2px 6px;
   border: 1px solid transparent;
   border-radius: 4px;
@@ -82,4 +87,20 @@
 .comment-body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.comment-action-danger,
+.comment-action-danger:hover {
+  color: var(--danger-text);
+}
+
+/* Question de suppression sous le texte du commentaire */
+.comment .delete-confirm {
+  margin-top: 12px;
+}
+
+/* Le message d'échec reste rouge et normal, malgré le style des questions */
+.comment .delete-confirm .form-error {
+  color: var(--danger-text);
+  font-weight: normal;
 }
