@@ -22,3 +22,11 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', {
 export function formatDate(isoDate: string): string {
   return dateFormat.format(new Date(isoDate))
 }
+
+const timeFormat = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
+
+/** "2026-11-18T13:05:00Z" -> "18/11/2026 à 14:05" à Paris, dans le fuseau du navigateur. */
+export function formatDateTime(isoDate: string): string {
+  const date = new Date(isoDate)
+  return `${dateFormat.format(date)} à ${timeFormat.format(date)}`
+}

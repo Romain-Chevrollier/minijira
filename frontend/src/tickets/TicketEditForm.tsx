@@ -5,6 +5,7 @@ import type { FormEvent, KeyboardEvent } from 'react'
 import { fetchProjects } from '../api/projects'
 import { ApiError, updateTicket } from '../api/tickets'
 import type { Ticket, TicketUpdate } from '../api/tickets'
+import { LeaveConfirm } from './LeaveConfirm'
 import { ProjectField } from './ProjectField'
 import { TicketFormFields } from './TicketFormFields'
 import type { TicketField } from './TicketFormFields'
@@ -142,27 +143,13 @@ export function TicketEditForm({ ticket, onDone }: TicketEditFormProps) {
       )}
 
       {isAsking && (
-        <div
-          className="discard-confirm"
-          role="group"
-          aria-label="Abandonner les modifications"
-        >
-          <p>Abandonner tes modifications ?</p>
-          <div className="form-actions">
-            {/* Le focus va sur « Continuer » : Entrée par réflexe ne perd rien */}
-            <button
-              type="button"
-              className="button-secondary"
-              onClick={keepEditing}
-              autoFocus
-            >
-              Continuer la modification
-            </button>
-            <button type="button" className="button-danger" onClick={leave}>
-              Abandonner
-            </button>
-          </div>
-        </div>
+        <LeaveConfirm
+          label="Abandonner les modifications"
+          question="Abandonner tes modifications ?"
+          stayLabel="Continuer la modification"
+          onStay={keepEditing}
+          onLeave={leave}
+        />
       )}
 
       <div className="form-actions">

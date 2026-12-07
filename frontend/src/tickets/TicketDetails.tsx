@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 
 import { ApiError, deleteTicket } from '../api/tickets'
 import type { Ticket } from '../api/tickets'
 import { formatDate, PRIORITY_LABELS, STATUS_LABELS } from './labels'
+import { TicketComments } from './TicketComments'
 
 interface TicketDetailsProps {
   ticket: Ticket
@@ -12,10 +13,21 @@ interface TicketDetailsProps {
   onDeleted: () => void
 }
 
-/** Lecture d'un ticket : tous ses champs, et les boutons pour le modifier ou le supprimer. */
+/**
+ * Lecture d'un ticket : tous ses champs, les boutons pour le modifier ou le supprimer,
+ * puis ses commentaires.
+ */
 export function TicketDetails({ ticket, onEdit, onDeleted }: TicketDetailsProps) {
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false)
+  const [isDeleted, setIsDeleted] = useState(false)
   const queryClient = useQueryClient()
+  const closeAfterDeletion = useEffectEvent(onDeleted)
+
+  // La popup se ferme après l'affichage qui suit la suppression : les commentaires
+  // savent alors que le ticket est supprimé et ne retiennent plus la fermeture
+  useEffect(() => {
+    if (isDeleted) closeAfterDeletion()
+  }, [isDeleted])
 
   const deletion = useMutation({
     mutationFn: async () => {
@@ -28,7 +40,7 @@ export function TicketDetails({ ticket, onEdit, onDeleted }: TicketDetailsProps)
       }
     },
     onSuccess: async () => {
-      onDeleted()
+      setIsDeleted(true)
       // Retire le ticket de la liste tout de suite, puis la recharge depuis l'API
       queryClient.setQueryData<Ticket[]>(['tickets'], (tickets) =>
         tickets?.filter((t) => t.id !== ticket.id),
@@ -120,6 +132,11 @@ export function TicketDetails({ ticket, onEdit, onDeleted }: TicketDetailsProps)
           un instant.
         </p>
       )}
+
+      <TicketComments
+        ticketId={ticket.id}
+        isTicketDeleting={deletion.isPending || isDeleted}
+      />
     </div>
   )
 }
