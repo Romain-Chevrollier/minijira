@@ -53,7 +53,7 @@ function TicketCardContent({ ticket }: { ticket: Ticket }) {
       <span className="ticket-card-title">{ticket.title}</span>
       <span className="ticket-card-meta">
         {/* La couleur accompagne le libellé, elle ne le remplace pas */}
-        <span className={`ticket-card-priority priority-${ticket.priority}`}>
+        <span className={`ticket-card-priority priority-tag priority-${ticket.priority}`}>
           {PRIORITY_LABELS[ticket.priority]}
         </span>
         {ticket.assignee && (
