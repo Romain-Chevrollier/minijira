@@ -1,7 +1,7 @@
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException
-from sqlalchemy import func, select
+from fastapi import Depends, FastAPI, HTTPException, Query
+from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -148,6 +148,53 @@ def create_ticket(
 def list_tickets(db: Annotated[Session, Depends(get_db)]) -> list[Ticket]:
     # Du plus récent au plus ancien : l'id est croissant, donc pas d'ex-aequo
     return list(db.scalars(select(Ticket).order_by(Ticket.id.desc())))
+
+
+# Recherche : au moins 2 caractères, et 50 résultats au plus
+SEARCH_MIN_LENGTH = 2
+SEARCH_MAX_LENGTH = 200
+SEARCH_LIMIT = 50
+
+
+def contains_pattern(text: str) -> str:
+    """Motif LIKE « contient ce texte » : % et _ tapés sont cherchés tels quels."""
+    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
+# Déclarée avant /tickets/{ticket_id} : sinon « search » serait lu comme un id
+@app.get("/tickets/search", response_model=list[TicketRead])
+def search_tickets(
+    q: Annotated[str, Query(max_length=SEARCH_MAX_LENGTH)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[Ticket]:
+    """Tickets dont la clé, le titre ou la description contient `q`, tous projets
+    confondus, sans tenir compte des majuscules ni des accents (« ete » trouve
+    « Été »). La clé exacte vient en premier, puis du plus récent au plus ancien."""
+    text = q.strip()
+    if len(text) < SEARCH_MIN_LENGTH:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Tapez au moins {SEARCH_MIN_LENGTH} caractères pour chercher",
+        )
+    pattern = func.unaccent(contains_pattern(text))
+    key = func.concat(Project.key, "-", Ticket.number)
+
+    def matches(column):
+        return func.unaccent(column).ilike(pattern, escape="\\")
+
+    query = (
+        select(Ticket)
+        .join(Project, Ticket.project_id == Project.id)
+        .where(matches(key) | matches(Ticket.title) | matches(Ticket.description))
+        .order_by(
+            case((func.lower(key) == text.lower(), 0), else_=1),
+            Ticket.created_at.desc(),
+            Ticket.id.desc(),
+        )
+        .limit(SEARCH_LIMIT)
+    )
+    return list(db.scalars(query))
 
 
 @app.get("/tickets/{ticket_id}", response_model=TicketRead)
