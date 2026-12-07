@@ -39,12 +39,19 @@ async function openTicket(comments: Comment[] = []) {
   return { user, server, router, dialog, textarea, addButton }
 }
 
-/** Fait échouer (erreur 500) la prochaine requête vers les commentaires avec cette méthode. */
-function failNextCommentRequest(server: ReturnType<typeof mockServer>, method: string) {
+/**
+ * Fait échouer (erreur 500) la prochaine requête avec cette méthode vers une adresse
+ * qui contient `urlPart` (« /comments » par défaut : la liste et l'ajout).
+ */
+function failNextCommentRequest(
+  server: ReturnType<typeof mockServer>,
+  method: string,
+  urlPart = '/comments',
+) {
   const answer = server.fetchMock.getMockImplementation()!
   let hasFailed = false
   server.fetchMock.mockImplementation(async (input, init) => {
-    const isTarget = String(input).endsWith('/comments') && (init?.method ?? 'GET') === method
+    const isTarget = String(input).includes(urlPart) && (init?.method ?? 'GET') === method
     if (isTarget && !hasFailed) {
       hasFailed = true
       return jsonResponse({ detail: 'Erreur interne' }, 500)
@@ -216,5 +223,118 @@ describe('Fermer la popup avec un commentaire en cours', () => {
 
     await waitFor(() => expect(path(router)).toBe('/liste'))
     expect(screen.queryByRole('group', { name: QUESTION })).not.toBeInTheDocument()
+  })
+})
+
+describe('Modifier un commentaire', () => {
+  const comments = [
+    comment(1, 'Le plus ancien', new Date(2026, 11, 1, 9, 30)),
+    comment(2, 'À corriger', new Date(2026, 11, 2, 14, 5)),
+  ]
+
+  /** Ouvre le ticket et passe le commentaire « À corriger » en modification. */
+  async function startEditing() {
+    const opened = await openTicket(comments)
+    const item = (await within(opened.dialog).findByText('À corriger')).closest('li')!
+    await opened.user.click(within(item).getByRole('button', { name: 'Modifier' }))
+    const field = within(item).getByRole('textbox', { name: 'Texte du commentaire' })
+    return { ...opened, item, field }
+  }
+
+  it('« Modifier » affiche le texte dans un champ, une seule modification à la fois', async () => {
+    const { dialog, field } = await startEditing()
+
+    expect(field).toHaveValue('À corriger')
+    expect(field).toHaveFocus()
+    // L'autre commentaire n'a plus son bouton « Modifier » pendant ce temps
+    const other = within(dialog).getByText('Le plus ancien').closest('li')!
+    expect(within(other).queryByRole('button', { name: 'Modifier' })).not.toBeInTheDocument()
+  })
+
+  it('« Enregistrer » remplace le texte, ajoute « modifié » et garde sa place', async () => {
+    const { user, server, dialog, item, field } = await startEditing()
+
+    await user.clear(field)
+    await user.type(field, '  Corrigé{Enter}et complété  ')
+    await user.click(within(item).getByRole('button', { name: 'Enregistrer' }))
+
+    await waitFor(async () =>
+      expect(await shownBodies(dialog)).toEqual(['Corrigé\net complété', 'Le plus ancien']),
+    )
+    expect(within(item).getByText('· modifié', { exact: false })).toBeInTheDocument()
+    expect(server.bodiesSent('PATCH')).toEqual([{ body: 'Corrigé\net complété' }])
+    expect(server.urlsCalled('PATCH')).toEqual(['/api/comments/2'])
+  })
+
+  it('« Annuler » rend le texte d’origine sans rien envoyer', async () => {
+    const { user, server, dialog, item, field } = await startEditing()
+    await user.type(field, ' modifié')
+
+    await user.click(within(item).getByRole('button', { name: 'Annuler' }))
+
+    expect(await shownBodies(dialog)).toEqual(['À corriger', 'Le plus ancien'])
+    expect(server.urlsCalled('PATCH')).toEqual([])
+  })
+
+  it('un texte inchangé revient à l’affichage sans rien envoyer', async () => {
+    const { user, server, dialog, item } = await startEditing()
+
+    await user.click(within(item).getByRole('button', { name: 'Enregistrer' }))
+
+    expect(await shownBodies(dialog)).toEqual(['À corriger', 'Le plus ancien'])
+    expect(server.urlsCalled('PATCH')).toEqual([])
+  })
+
+  it('grise « Enregistrer » quand le texte est vide', async () => {
+    const { user, item, field } = await startEditing()
+
+    await user.clear(field)
+    await user.type(field, '   ')
+
+    expect(within(item).getByRole('button', { name: 'Enregistrer' })).toBeDisabled()
+  })
+
+  it('garde le texte et affiche un message si l’enregistrement échoue', async () => {
+    const { user, server, item, field } = await startEditing()
+    await user.type(field, ' modifié')
+    failNextCommentRequest(server, 'PATCH', '/api/comments/')
+
+    await user.click(within(item).getByRole('button', { name: 'Enregistrer' }))
+
+    expect(await within(item).findByRole('alert')).toHaveTextContent(
+      "Le commentaire n'a pas pu être modifié. Le serveur ne répond pas.",
+    )
+    expect(field).toHaveValue('À corriger modifié')
+  })
+
+  it('fermer la popup pendant une modification demande confirmation', async () => {
+    const { user, router, dialog, field } = await startEditing()
+    await user.type(field, ' modifié')
+
+    await user.click(within(dialog).getByRole('button', { name: 'Fermer' }))
+
+    expect(screen.getByRole('group', { name: QUESTION })).toHaveTextContent(
+      'Abandonner la modification du commentaire ?',
+    )
+    expect(path(router)).toBe('/liste/tickets/1')
+  })
+
+  it('un texte remis comme avant ne demande rien à la fermeture', async () => {
+    const { user, router, dialog, field } = await startEditing()
+    await user.type(field, 'x')
+    await user.keyboard('{Backspace}')
+
+    await user.click(within(dialog).getByRole('button', { name: 'Fermer' }))
+
+    await waitFor(() => expect(path(router)).toBe('/liste'))
+  })
+
+  it('un commentaire déjà modifié indique la date de modification au survol', async () => {
+    const { dialog } = await openTicket([
+      { ...comments[0], updated_at: new Date(2026, 11, 3, 8, 15).toISOString() },
+    ])
+
+    const mention = await within(dialog).findByText('· modifié', { exact: false })
+    expect(mention).toHaveAttribute('title', 'Modifié le 03/12/2026 à 08:15')
   })
 })
