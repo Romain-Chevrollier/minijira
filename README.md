@@ -13,6 +13,11 @@ un workflow d'équipe (issues, branches, pull requests, CI, code review).
   projet sur le board et la liste, gestion des projets, déplacement d'un ticket vers un autre projet.
 - **Commentaires** : écrire, modifier et supprimer des commentaires sur un ticket, le plus récent
   en haut.
+- **Design « fiches sur le bureau »** : les tickets sont des fiches bristol posées sur un bureau,
+  la liste, la popup et les formulaires sont des feuilles de papier, la priorité se repère à sa
+  couleur (Haute orange, Moyenne jaune, Basse en contour).
+- **Thème clair ou sombre** : le bouton **Options** (engrenage, en haut à droite) permet de choisir
+  Automatique (suit le réglage de Windows), Clair ou Sombre. Le choix est retenu par le navigateur.
 - **Sauvegarde et restauration** en une commande.
 - Tout tourne sur votre ordinateur, sans compte : une seule commande Docker suffit.
 
@@ -205,4 +210,5 @@ npm run build                          # vérifier les types TypeScript et const
 ```
 
 ## Statut
-✅ Sprints 1 à 5 terminés : tickets, board Kanban, projets et commentaires. Prochain sprint à définir.
+✅ Sprints 1 à 6 terminés : tickets, board Kanban, projets, commentaires, puis nouveau design
+« fiches sur le bureau » et choix du thème clair / sombre. Prochain sprint à définir.
