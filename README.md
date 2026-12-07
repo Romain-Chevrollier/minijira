@@ -18,7 +18,7 @@ un workflow d'équipe (issues, branches, pull requests, CI, code review).
   couleur (Haute orange, Moyenne jaune, Basse en contour).
 - **Thème clair ou sombre** : le bouton **Options** (engrenage, en haut à droite) permet de choisir
   Automatique (suit le réglage de Windows), Clair ou Sombre. Le choix est retenu par le navigateur.
-- **Sauvegarde et restauration** en une commande.
+- **Sauvegarde automatique** dès que des tickets changent, et **restauration** en une commande.
 - Tout tourne sur votre ordinateur, sans compte : une seule commande Docker suffit.
 
 ## Lancer MiniJira
@@ -78,6 +78,29 @@ docker compose run --rm restore backups/<fichier>  # restaurer une sauvegarde
 
 Ces commandes démarrent la base si besoin. Pensez à sauvegarder avant une mise à jour ou une
 manipulation risquée.
+
+### Sauvegarde automatique
+
+Tant que MiniJira tourne, le service `autobackup` sauvegarde la base tout seul, sans rien lancer :
+
+- au démarrage, puis **dès que des données ont changé** (vérification toutes les 5 minutes) : au
+  pire, les 5 dernières minutes de travail ne sont pas encore dans un fichier ;
+- une dernière fois à l'arrêt (`docker compose stop` ou `down`), si des changements restent à
+  sauvegarder ;
+- si rien n'a changé, aucun fichier n'est créé.
+
+Les fichiers se terminent par `-auto.dump` (par exemple `backups/minijira-2026-12-07-143000-auto.dump`)
+et se restaurent comme les autres. Pour ne pas remplir le disque, MiniJira garde toutes les
+sauvegardes automatiques des dernières 24 heures, puis la dernière de chaque jour pendant 14 jours,
+et toujours la plus récente. Les sauvegardes lancées à la main et les `…-avant-restauration.dump`
+ne sont jamais supprimées.
+
+Éteindre l'ordinateur ne fait pas perdre de tickets : ils sont écrits sur le disque dès
+l'enregistrement. Les sauvegardes servent en cas de fausse manœuvre, de mise à jour ratée ou de
+`docker compose down -v`.
+
+Pour voir ce que fait la sauvegarde automatique (fichiers créés, erreurs) :
+`docker compose logs autobackup`.
 
 ## Stack
 - Backend : FastAPI, PostgreSQL, SQLAlchemy, Alembic

@@ -1,4 +1,6 @@
+import subprocess
 import uuid
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,6 +13,7 @@ from app.config import settings
 from app.db import Base, get_db
 from app.main import app
 from app.models import Project
+from scripts import backups
 from tests.databases import run_alembic
 from tests.db_guard import check_connected_database, check_test_database_url
 
@@ -99,3 +102,25 @@ def make_database(db_engine):
     with admin.connect() as connection:
         for name in created:
             connection.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
+
+
+@pytest.fixture
+def broken_pg_dump(monkeypatch):
+    """pg_dump qui n'écrit que la moitié du fichier, puis échoue ou dit avoir réussi.
+
+    Simule une coupure en cours de sauvegarde (disque plein, base arrêtée...).
+    """
+    real_run = backups.run
+
+    def install(exit_code):
+        def run(command, **kwargs):
+            result = real_run(command, **kwargs)
+            if command[0] != "pg_dump":
+                return result
+            output = Path(command[2].removeprefix("--file="))
+            output.write_bytes(output.read_bytes()[: output.stat().st_size // 2])
+            return subprocess.CompletedProcess(command, exit_code, "", "coupure")
+
+        monkeypatch.setattr(backups, "run", run)
+
+    return install

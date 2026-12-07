@@ -25,6 +25,7 @@
 - Port de l'application : 80 par défaut, `MINIJIRA_PORT=8080` dans un `.env` à la racine pour le changer
 - Sauvegarder les tickets (fichier daté dans `backups/`, ignoré par Git) : `docker compose run --rm backup`
 - Lister les sauvegardes : `docker compose run --rm restore`
+- Sauvegarde automatique (service `autobackup`, démarré par `up`, fichiers `…-auto.dump`) : voir ce qu'elle fait avec `docker compose logs autobackup`
 - Restaurer une sauvegarde (demande de taper `oui`, sauvegarde l'état actuel avant) : `docker compose run --rm restore backups/<fichier>`
 - Créer la base `minijira_test` si elle manque, sans perte : `docker compose exec db createdb -U minijira minijira_test`
 - Arrêter les conteneurs : `docker compose down`

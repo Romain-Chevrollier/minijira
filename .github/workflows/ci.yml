@@ -104,6 +104,24 @@ jobs:
       # Les tests du backend tels qu'on les lance en local, dans leur conteneur
       - name: Lancer les tests du backend dans Docker
         run: docker compose run --rm backend-tests
+      # La sauvegarde automatique : une au démarrage, puis une à l'arrêt du service
+      # si les données ont changé depuis
+      - name: Vérifier la sauvegarde automatique
+        run: |
+          for _ in $(seq 30); do
+            ls backups/minijira-*-auto.dump 2>/dev/null && break
+            sleep 1
+          done
+          test "$(ls backups/minijira-*-auto.dump | wc -l)" -eq 1
+          # Les fichiers sont nommés à la seconde près : le suivant aura un autre nom
+          sleep 1
+          curl --fail --silent -X POST http://localhost/api/tickets \
+            -H 'Content-Type: application/json' \
+            -d '{"title": "Avant arrêt", "priority": "low"}' > /dev/null
+          docker compose stop autobackup
+          docker compose logs autobackup
+          test "$(ls backups/minijira-*-auto.dump | wc -l)" -eq 2
+          docker compose start autobackup
       # Le scénario de l'utilisateur, avec les vraies commandes : sauvegarde,
       # base effacée par `down -v`, puis restauration (accents compris)
       - name: Sauvegarder, effacer la base, puis restaurer
@@ -113,7 +131,8 @@ jobs:
             -H 'Content-Type: application/json' \
             -d "{\"title\": \"$title\", \"priority\": \"high\"}" > /dev/null
           docker compose run --rm -T backup
-          backup=$(ls backups/minijira-*.dump)
+          # La sauvegarde manuelle (les automatiques finissent par -auto.dump)
+          backup=$(ls backups/minijira-*[0-9].dump)
           docker compose down -v
           docker compose up -d --wait
           curl --fail --silent http://localhost/api/tickets | grep -q '^\[\]$'
