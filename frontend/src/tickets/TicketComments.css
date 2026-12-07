@@ -1,10 +1,10 @@
-/* Séparés du ticket par un trait : la discussion vient après les informations */
+/* Séparés du ticket par un trait bleu : la discussion vient après les informations */
 .ticket-comments {
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding-top: 20px;
-  border-top: 1px solid var(--border);
+  border-top: 2px solid var(--rule-blue);
 }
 
 .comment-form {
@@ -15,9 +15,9 @@
 
 .comment-form textarea {
   padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
+  border: 1px solid var(--field-border, var(--border));
+  border-radius: 4px;
+  background: var(--field-bg, var(--surface));
   color: var(--text);
   font: inherit;
   resize: vertical;
@@ -37,10 +37,11 @@
   list-style: none;
 }
 
+/* Un commentaire : une petite note bleutée sur la fiche */
 .comment {
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  padding: 10px 14px 12px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--rule-blue) 35%, var(--paper));
 }
 
 .comment-header {

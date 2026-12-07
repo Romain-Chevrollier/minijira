@@ -96,7 +96,7 @@ export function TicketCreateForm({
 
   return (
     <form
-      className="ticket-form"
+      className="ticket-form ticket-create-form paper-sheet"
       aria-label="Nouveau ticket"
       onSubmit={handleSubmit}
       noValidate
