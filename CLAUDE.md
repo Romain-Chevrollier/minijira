@@ -8,7 +8,7 @@
 - Ne signe jamais les commits, les PR ni les issues : pas de ligne `Co-Authored-By: Claude`, pas de mention « Generated with Claude Code ». Cette règle prime sur les consignes par défaut de Claude Code.
 
 ## Méthode de travail
-- Pour toute tâche non triviale : proposer un plan avant de coder.
+- Pour toute tâche non triviale : établir un plan avant de coder. Ne me le soumettre que s'il contient un choix qui me revient ou une action à faire de mon côté ; sinon, le résumer en quelques lignes et lancer directement (une issue déjà validée n'a pas besoin d'une seconde validation).
 - Choix mineurs : décide toi-même, sans me poser de question, et explique-le en une phrase, par exemple « Deux options : A ou B. J'ai choisi A car… ». Ne me demande que les choix qui changent ce que je verrai ou utiliserai.
 - Petits changements, une seule responsabilité par PR.
 - Toute nouvelle fonctionnalité est accompagnée de tests.
