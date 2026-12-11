@@ -80,6 +80,9 @@ class Ticket(Base):
         ForeignKey("projects.id", name="fk_tickets_project_id_projects")
     )
     number: Mapped[int]
+    # Date d'archivage ; vide tant que le ticket n'est pas archivé. Un ticket archivé
+    # quitte le board et la Liste, garde son statut, et ne se modifie plus.
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # Chargé avec le ticket (jointure) : la liste ne fait qu'une requête
     project: Mapped[Project] = relationship(lazy="joined")
