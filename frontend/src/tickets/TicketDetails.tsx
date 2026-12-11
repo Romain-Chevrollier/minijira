@@ -55,6 +55,11 @@ export function TicketDetails({ ticket, onEdit, onDeleted }: TicketDetailsProps)
       queryClient.setQueryData<Ticket[]>(['tickets'], (tickets) =>
         tickets?.filter((t) => t.id !== ticket.id),
       )
+      // De même pour les résultats de recherche, si la popup a été ouverte depuis eux
+      queryClient.setQueriesData<Ticket[]>({ queryKey: ['tickets', 'search'] }, (tickets) =>
+        tickets?.filter((t) => t.id !== ticket.id),
+      )
+      void queryClient.invalidateQueries({ queryKey: ['tickets', 'search'] })
       await queryClient.invalidateQueries({ queryKey: ['tickets'], exact: true })
     },
   })

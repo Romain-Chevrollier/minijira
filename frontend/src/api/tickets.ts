@@ -50,6 +50,23 @@ export async function fetchTickets(): Promise<Ticket[]> {
   return readJson<Ticket[]>(response, 'au chargement des tickets')
 }
 
+/** Longueur minimale d'une recherche (en dessous, l'API répond 422). */
+export const SEARCH_MIN_LENGTH = 2
+/** Longueur maximale d'une recherche (au-delà, l'API répond 422). */
+export const SEARCH_MAX_LENGTH = 200
+/** Nombre maximal de résultats renvoyés par l'API. */
+export const SEARCH_LIMIT = 50
+
+/**
+ * Tickets dont la clé, le titre ou la description contient `text`, tous projets
+ * confondus, sans tenir compte des majuscules ni des accents. La clé exacte vient en
+ * premier, puis du plus récent au plus ancien, SEARCH_LIMIT au plus.
+ */
+export async function searchTickets(text: string): Promise<Ticket[]> {
+  const response = await fetch(`/api/tickets/search?${new URLSearchParams({ q: text })}`)
+  return readJson<Ticket[]>(response, 'pendant la recherche')
+}
+
 /** Un ticket par son identifiant. ApiError 404 s'il n'existe pas. */
 export async function fetchTicket(id: number): Promise<Ticket> {
   const response = await fetch(`/api/tickets/${id}`)

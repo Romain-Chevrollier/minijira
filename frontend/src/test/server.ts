@@ -2,6 +2,7 @@ import { vi } from 'vitest'
 
 import type { Comment } from '../api/comments'
 import type { Project } from '../api/projects'
+import { SEARCH_LIMIT, SEARCH_MIN_LENGTH } from '../api/tickets'
 import type { Ticket, TicketCreatePayload, TicketUpdate } from '../api/tickets'
 import { PROJECTS } from './fixtures'
 import { jsonResponse } from './render'
@@ -10,8 +11,8 @@ import { jsonResponse } from './render'
  * Faux serveur pour les tests : remplace fetch et garde projets et tickets en mémoire.
  * Répond comme l'API, avec les mêmes refus, à GET/POST /api/projects,
  * PATCH/DELETE /api/projects/:id, GET/POST /api/tickets, GET/PATCH/DELETE
- * /api/tickets/:id (PATCH avec project_id : déplacement), GET/POST
- * /api/tickets/:id/comments et PATCH/DELETE /api/comments/:id.
+ * /api/tickets/:id (PATCH avec project_id : déplacement), GET /api/tickets/search,
+ * GET/POST /api/tickets/:id/comments et PATCH/DELETE /api/comments/:id.
  */
 export function mockServer(
   initialTickets: Ticket[] = [],
@@ -104,6 +105,29 @@ export function mockServer(
         return jsonResponse(ticket, 201)
       }
       return jsonResponse(tickets)
+    }
+
+    if (url.startsWith('/api/tickets/search?')) {
+      const text = (new URLSearchParams(url.split('?')[1]).get('q') ?? '').trim()
+      if (text.length < SEARCH_MIN_LENGTH) {
+        return jsonResponse({ detail: 'Tapez au moins 2 caractères pour chercher' }, 422)
+      }
+      // Sans majuscules ni accents : « ete » trouve « Été »
+      const simplify = (value: string) =>
+        value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+      const wanted = simplify(text)
+      const found = tickets
+        .filter((t) =>
+          [t.key, t.title, t.description ?? ''].some((field) => simplify(field).includes(wanted)),
+        )
+        // Clé exacte en premier, puis du plus récent au plus ancien, comme l'API
+        .sort(
+          (a, b) =>
+            Number(simplify(b.key) === wanted) - Number(simplify(a.key) === wanted) ||
+            b.created_at.localeCompare(a.created_at) ||
+            b.id - a.id,
+        )
+      return jsonResponse(found.slice(0, SEARCH_LIMIT))
     }
 
     const commentsMatch = /^\/api\/tickets\/(\d+)\/comments$/.exec(url)

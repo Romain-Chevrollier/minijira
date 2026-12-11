@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router'
 import { AppLayout } from './AppLayout'
 import { BoardPage } from './board/BoardPage'
 import { ProjectsPage } from './projects/ProjectsPage'
+import { SearchPage } from './search/SearchPage'
 import { ListPage } from './tickets/ListPage'
 import { TicketDialog } from './tickets/TicketDialog'
 
@@ -16,6 +17,9 @@ function App() {
           <Route path="tickets/:ticketId" element={<TicketDialog />} />
         </Route>
         <Route path="liste" element={<ListPage />}>
+          <Route path="tickets/:ticketId" element={<TicketDialog />} />
+        </Route>
+        <Route path="recherche" element={<SearchPage />}>
           <Route path="tickets/:ticketId" element={<TicketDialog />} />
         </Route>
         <Route path="projets" element={<ProjectsPage />} />

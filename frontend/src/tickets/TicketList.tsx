@@ -60,16 +60,24 @@ export function TicketList() {
   )
 }
 
-function TicketTable({ tickets }: { tickets: readonly Ticket[] }) {
-  // ?projet=… : le filtre reste actif dans la popup et après sa fermeture
+interface TicketTableProps {
+  tickets: readonly Ticket[]
+  /** Ajoute une colonne Projet (résultats de recherche, tous projets confondus). */
+  showProject?: boolean
+}
+
+/** Tableau des tickets ; un clic sur un titre ouvre la popup par-dessus la vue. */
+export function TicketTable({ tickets, showProject = false }: TicketTableProps) {
+  // ?projet=… ou ?q=… : le filtre ou la recherche reste actif dans la popup et après
   const { search } = useLocation()
-  // L'API renvoie déjà les tickets du plus récent au plus ancien : on garde son ordre
+  // L'API renvoie déjà les tickets dans le bon ordre : on le garde
   return (
     <div className="ticket-list-sheet paper-sheet">
       <table className="ticket-list" aria-label="Tickets">
         <thead>
           <tr>
             <th scope="col">Clé</th>
+            {showProject && <th scope="col">Projet</th>}
             <th scope="col">Titre</th>
             <th scope="col">Statut</th>
             <th scope="col">Priorité</th>
@@ -80,6 +88,7 @@ function TicketTable({ tickets }: { tickets: readonly Ticket[] }) {
           {tickets.map((ticket) => (
             <tr key={ticket.id} data-status={ticket.status}>
               <td className="ticket-key">{ticket.key}</td>
+              {showProject && <td>{ticket.project.name}</td>}
               <td className="ticket-list-title">
                 {/* Adresse relative à la vue, filtre compris : /liste/tickets/12?projet=MAISON.
                     fromView : la popup saura revenir en arrière en se fermant */}
