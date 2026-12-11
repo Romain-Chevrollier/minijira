@@ -41,7 +41,10 @@ def db_engine():
         engine.dispose()
         pytest.exit(str(error), returncode=1)
     # Crée les tables depuis les modèles (la migration est testée à part, dans
-    # test_migrations.py), puis le projet par défaut que crée la migration
+    # test_migrations.py), puis ce que créent les migrations : l'extension de la
+    # recherche sans accents et le projet par défaut
+    with engine.begin() as connection:
+        connection.execute(text("CREATE EXTENSION IF NOT EXISTS unaccent"))
     Base.metadata.create_all(engine)
     with engine.begin() as connection:
         connection.execute(

@@ -12,6 +12,7 @@ from tests.databases import BACKEND_DIR, run_alembic
 BEFORE_PROJECTS = "cad4a44e2c0c"
 PROJECTS = BEFORE_COMMENTS = "4b7e2f9a1c3d"
 BEFORE_NO_ASSIGNEE = "8d3f5a7c2e1b"
+BEFORE_UNACCENT = "5c1e9b3d7a2f"
 OLD_COLUMNS = ["id", "title", "description", "priority", "status", "assignee"]
 
 # Tickets créés avant les projets, volontairement pas dans l'ordre chronologique :
@@ -198,6 +199,19 @@ def test_assignee_migration_keeps_tickets_and_can_be_undone(make_database):
 
     run_alembic(url, "upgrade", "head")
     assert "assignee" not in ticket_columns(url)
+
+
+def test_unaccent_migration_can_be_undone(make_database):
+    url = make_database()
+    installed = "SELECT count(*) FROM pg_extension WHERE extname = 'unaccent'"
+    assert query(url, installed) == [(1,)]
+    assert query(url, "SELECT unaccent('Été à Noël')") == [("Ete a Noel",)]
+
+    run_alembic(url, "downgrade", BEFORE_UNACCENT)
+    assert query(url, installed) == [(0,)]
+
+    run_alembic(url, "upgrade", "head")
+    assert query(url, installed) == [(1,)]
 
 
 def test_models_match_migrations(make_database):
