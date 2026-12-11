@@ -122,6 +122,8 @@ class TicketRead(BaseModel):
     priority: TicketPriority
     status: TicketStatus
     created_at: datetime
+    # null tant que le ticket n'est pas archivé
+    archived_at: datetime | None
 
 
 # Texte simple : les espaces au début et à la fin sont retirés, les retours à la

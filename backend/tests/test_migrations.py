@@ -13,6 +13,7 @@ BEFORE_PROJECTS = "cad4a44e2c0c"
 PROJECTS = BEFORE_COMMENTS = "4b7e2f9a1c3d"
 BEFORE_NO_ASSIGNEE = "8d3f5a7c2e1b"
 BEFORE_UNACCENT = "5c1e9b3d7a2f"
+BEFORE_ARCHIVE = "9a4c6e2b8d1f"
 OLD_COLUMNS = ["id", "title", "description", "priority", "status", "assignee"]
 
 # Tickets créés avant les projets, volontairement pas dans l'ordre chronologique :
@@ -212,6 +213,33 @@ def test_unaccent_migration_can_be_undone(make_database):
 
     run_alembic(url, "upgrade", "head")
     assert query(url, installed) == [(1,)]
+
+
+def test_archive_migration_keeps_tickets_unarchived_and_can_be_undone(make_database):
+    url = make_database(revision=BEFORE_ARCHIVE)
+    engine = create_engine(url)
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO tickets (title, priority, status, project_id, number) "
+                "SELECT 'Garder', 'low', 'done', id, 1 FROM projects"
+            )
+        )
+    engine.dispose()
+    tickets = "SELECT id, title, status, project_id, number, created_at FROM tickets"
+    before = query(url, tickets)
+
+    run_alembic(url, "upgrade", "head")
+    # Aucun ticket existant n'est archivé
+    assert query(url, "SELECT archived_at FROM tickets") == [(None,)]
+    assert query(url, tickets) == before
+
+    run_alembic(url, "downgrade", BEFORE_ARCHIVE)
+    assert "archived_at" not in ticket_columns(url)
+    assert query(url, tickets) == before
+
+    run_alembic(url, "upgrade", "head")
+    assert "archived_at" in ticket_columns(url)
 
 
 def test_models_match_migrations(make_database):
