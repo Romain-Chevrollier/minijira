@@ -6,6 +6,7 @@ import type { To } from 'react-router'
 import { OptionsMenu } from './options/OptionsMenu'
 import { ProjectFilter } from './projects/ProjectFilter'
 import { PROJECT_PARAM, useProjectFilter } from './projects/useProjectFilter'
+import { SearchField } from './search/SearchField'
 import { TicketCreateForm } from './tickets/TicketCreateForm'
 import './AppLayout.css'
 
@@ -15,9 +16,11 @@ import './AppLayout.css'
  */
 export function AppLayout() {
   const [isCreating, setIsCreating] = useState(false)
-  // /liste et /liste/tickets/12 : vue Liste ; /projets : Projets ; tout le reste : Board
+  // /liste et /liste/tickets/12 : vue Liste ; /projets : Projets ; /recherche : résultats
+  // (aucun onglet actif) ; tout le reste : Board
   const isListView = useMatch('/liste/*') !== null
   const isProjectsView = useMatch('/projets/*') !== null
+  const isSearchView = useMatch('/recherche/*') !== null
   const { projectKey } = useProjectFilter()
   // Board et Liste gardent le filtre d'un onglet à l'autre
   const filterSearch = projectKey ? `?${new URLSearchParams({ [PROJECT_PARAM]: projectKey })}` : ''
@@ -30,7 +33,10 @@ export function AppLayout() {
           <h1 className="app-title">MiniJira</h1>
           {/* De vrais liens : chaque vue a son adresse (Précédent, nouvel onglet…) */}
           <nav className="view-tabs" aria-label="Vues">
-            <ViewTab to={{ pathname: '/', search: filterSearch }} isActive={!isListView && !isProjectsView}>
+            <ViewTab
+              to={{ pathname: '/', search: filterSearch }}
+              isActive={!isListView && !isProjectsView && !isSearchView}
+            >
               Board
             </ViewTab>
             <ViewTab to={{ pathname: '/liste', search: filterSearch }} isActive={isListView}>
@@ -43,7 +49,9 @@ export function AppLayout() {
           </nav>
         </div>
         <div className="app-header-end">
-          {!isProjectsView && <ProjectFilter />}
+          <SearchField />
+          {/* La recherche couvre tous les projets : pas de filtre sur ses résultats */}
+          {!isProjectsView && !isSearchView && <ProjectFilter />}
           {!isCreating && (
             <button
               type="button"

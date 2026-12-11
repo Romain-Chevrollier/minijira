@@ -1,0 +1,12 @@
+/* Titre et nombre de résultats sur le bureau ; les résultats sur une grande fiche, comme la liste */
+.search-title {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+.search-count {
+  margin: 0 0 16px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
